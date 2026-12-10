@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "actions" / "triage
 from replies import ALL_FORMS, bundle, code_list
 from fields import asks_for_additional_feature
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "hxreborn/morphe-patches")
+REPO = os.environ.get("GITHUB_REPOSITORY", "NitishKartik/candy-crush-morphe-patches")
 CLOSED_MARKER = "<!-- closed-issue-bot -->"
 PING_MARKER = "<!-- status-ping-bot -->"
 UNRELEASED_MARKER = "<!-- unreleased-issue-bot -->"
