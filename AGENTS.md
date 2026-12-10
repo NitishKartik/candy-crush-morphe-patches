@@ -47,7 +47,7 @@ legacy/<version>/            pinned patches-bundle.json for old releases
 tools/release.py             trigger the Release workflow and watch it
 tools/new_legacy.py          create a pinned legacy bundle
 .github/workflows/           CI (build + release)
-docs/                        architecture, building, releasing, sources
+docs/                        architecture, building, releasing, sources, upstream rebases
 ```
 
 ## Commands
@@ -104,3 +104,6 @@ Details and the exact resolution rules are in [docs/SOURCES.md](docs/SOURCES.md)
 | Manager says "already exists" | The same metadata endpoint is already added; delete the old source first |
 | Build workflow fails fetching `origin/dev` | This fork has no `dev` branch; only `main` exists |
 | Patching crashes in the game | Native `.so` is stale; rebuild it for both Saga and Soda |
+
+When upstream releases a new version, follow [docs/UPSTREAM.md](docs/UPSTREAM.md) instead of merging
+upstream into `main`; a merge re-adds every app this fork removed.

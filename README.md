@@ -98,6 +98,7 @@ The build writes the bundle to `patches/build/libs/`. See the
 - [docs/BUILDING.md](docs/BUILDING.md) — local and CI builds, rebuilding the native library.
 - [docs/RELEASING.md](docs/RELEASING.md) — one-command release and the manual fallback.
 - [docs/SOURCES.md](docs/SOURCES.md) — how Morphe resolves sources, `main`, and pinned `legacy` bundles.
+- [docs/UPSTREAM.md](docs/UPSTREAM.md) — rebasing onto a newer hxreborn release without losing the fork's changes.
 
 Quick release, from any device with `gh`:
 
