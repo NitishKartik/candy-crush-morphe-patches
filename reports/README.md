@@ -9,7 +9,12 @@ These reports are.
 
 ## Add a report
 
-Fastest way:
+Releases are reported automatically. The Release workflow writes
+`reports/YYYY-MM-DD-release-<version>.md` from the release notes, the commits and the files changed
+since the previous tag, then commits it with the release. You do not need to write one by hand for a
+release.
+
+For any other work (fixes, docs, refactors, experiment), write a manual report:
 
 ```bash
 python3 tools/new_report.py "Fix Soda crash on 1.332.6" --author "Jane"
@@ -28,9 +33,24 @@ Or do it by hand:
 cp reports/TEMPLATE.md "reports/$(date +%F)-my-change.md"
 ```
 
+## Scripts
+
+| Script | Who runs it | Output |
+|---|---|---|
+| `tools/new_report.py` | a person or AI, for non-release work | `reports/YYYY-MM-DD-<slug>.md` |
+| `tools/auto_report.py` | the Release workflow automatically | `reports/YYYY-MM-DD-release-<version>.md` |
+
+`auto_report.py` can be previewed locally:
+
+```bash
+python3 tools/auto_report.py --version <version> --notes-file notes.md --dry-run
+```
+
 ## Rules
 
-- **One report per task or session**, not one per commit.
+- **Automatic release reports cannot be replaced.** The release reporter writes them; do not rename
+  or edit them. Add a follow-up manual report instead.
+- **One manual report per task or session**, not one per commit.
 - **Newest first** in the table.
 - **Never rewrite an old report.** Add a new one that supersedes it, and link back.
 - Be concrete: name files, versions, release tags and commands.

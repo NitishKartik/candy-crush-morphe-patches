@@ -31,8 +31,10 @@ The workflow performs:
 3. runs `:patches:generatePatchesList` and `:patches:buildAndroid`;
 4. regenerates `patches-list.json`, `PATCHES.md` and the issue-form dropdowns;
 5. updates `patches-bundle.json` (version, timestamp, download URL);
-6. commits the metadata to `main`;
-7. creates or updates the `v<version>` release with the `.mpp`.
+6. writes an automatic work report to `reports/` with the commits and files changed since the
+   previous release tag;
+7. commits the metadata and the report to `main`;
+8. creates or updates the `v<version>` release with the `.mpp`.
 
 Use a dry run first when changing the workflow itself:
 
@@ -62,12 +64,15 @@ python3 .github/scripts/generate_patches_readme.py \
 # 4. patches-bundle.json: set version, created_at, download_url
 #    download_url = https://github.com/<repo>/releases/download/v$version/patches-$version.mpp
 
-# 5. Release
+# 5. Automatic work report
+python3 tools/auto_report.py --version "$version" --notes-file notes.md
+
+# 6. Release
 gh release create "v$version" "patches/build/libs/patches-$version.mpp" \
   --target main --title "Candy Crush patches $version" --notes-file notes.md
 
-# 6. Commit metadata
-git add gradle.properties patches-list.json patches-bundle.json PATCHES.md README.md .github/ISSUE_TEMPLATE
+# 7. Commit metadata and the report
+git add gradle.properties patches-list.json patches-bundle.json PATCHES.md README.md .github/ISSUE_TEMPLATE reports
 git commit -m "chore(release): $version"
 git push origin main
 ```

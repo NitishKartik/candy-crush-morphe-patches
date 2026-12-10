@@ -30,9 +30,10 @@ Bundles are published as `.mpp` files and consumed by Morphe Manager from
    rebuilt when the corresponding Java/JNI code changes. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 6. **Do not add other apps.** This fork is intentionally scoped to the three games above.
 7. **Ask before deleting** user content, releases, tags, or workflows.
-8. **Write a work report.** After finishing a task, add `reports/YYYY-MM-DD-<slug>.md` from
-   [reports/TEMPLATE.md](reports/TEMPLATE.md), list files changed and the verification you ran, and
-   add it to the table in [reports/README.md](reports/README.md). Never rewrite old reports.
+8. **Write a work report.** Releases get one automatically from the Release workflow. For any other
+   task, add `reports/YYYY-MM-DD-<slug>.md` with `python3 tools/new_report.py "<title>"`, list the
+   files changed and the verification you ran, and commit it with the change. Never rewrite old
+   reports.
 
 ## Layout
 
@@ -78,18 +79,15 @@ python3 tools/new_report.py "<short title>" --author "<name or AI model>"
 Every task ends with a report in [`reports/`](reports/):
 
 ```bash
-cp reports/TEMPLATE.md "reports/$(date +%F)-short-title.md"
+python3 tools/new_report.py "Fix Soda crash on 1.332.6" --author "<you or the AI model>"
 ```
 
-or
+Record what changed, why, the files touched, and the verification you actually ran. Reports are
+append-only; to correct one, write a new report and link back. Before starting a task, read the
+newest reports to see recent changes and follow-ups.
 
-```bash
-python3 tools/new_report.py "short title" --author "<your name>"
-```
-
-Record what changed, why, the files touched, and the verification you actually ran. Add a row to the
-table in `reports/README.md`. Reports are append-only; to correct one, write a new report and link
-back. Before starting a task, read the newest reports to see recent changes and follow-ups.
+The Release workflow writes its own dated report from the release notes, commit range and changed
+files, so do not write a manual one for a release. `tools/auto_report.py --dry-run` previews it.
 
 ## Release in one line
 

@@ -8,7 +8,7 @@ upstream; they are safe to ignore or delete.
 | Workflow | File | Trigger | What it does |
 |---|---|---|---|
 | **Build** | `.github/workflows/build_pull_request.yml` | push or PR to `main`, or manual | Runs the tests, builds the `.mpp`, verifies its version, uploads the bundle as an artifact. |
-| **Release** | `.github/workflows/release.yml` | manual only | Runs the same build, regenerates metadata, commits it to `main`, and publishes the GitHub release. |
+| **Release** | `.github/workflows/release.yml` | manual only | Runs the same build, regenerates metadata, writes the automatic work report, commits everything to `main`, and publishes the GitHub release. |
 
 Both build on GitHub's runners, so a phone or a machine without an Android SDK can still produce a
 release. Start them from the Actions tab or with the scripts below.
@@ -19,6 +19,8 @@ release. Start them from the Actions tab or with the scripts below.
 |---|---|
 | `tools/release.py <version>` | Start **Release** and watch it. `--dry-run` builds without publishing. |
 | `tools/new_legacy.py <version>` | Create a frozen `legacy/<version>/patches-bundle.json` so an old release keeps its pinned Add to Morphe button. |
+| `tools/new_report.py "<title>"` | Start a manual work report for non-release work. |
+| `tools/auto_report.py --version <version>` | Write the automatic release report; the Release workflow runs it. |
 
 Both need `git` and an authenticated `gh`. See [RELEASING.md](RELEASING.md).
 

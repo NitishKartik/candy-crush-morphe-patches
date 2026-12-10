@@ -60,6 +60,8 @@ These are not edited by hand:
 - `PATCHES.md` — produced by `.github/scripts/generate_patches_readme.py`.
 - `.github/ISSUE_TEMPLATE/*.yml` generated blocks — produced by `.github/scripts/generate_issue_forms.py`.
 - `patches-bundle.json` — updated by the release workflow or by hand during a manual release.
+- `reports/YYYY-MM-DD-release-<version>.md` — written by `tools/auto_report.py` during a release.
+  The index row in `reports/README.md` is updated at the same time.
 
 ## Version flow
 
