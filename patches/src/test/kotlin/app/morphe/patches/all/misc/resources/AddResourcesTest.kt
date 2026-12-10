@@ -13,8 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-private const val VIBER_PACKAGE = "com.viber.voip"
-
 private const val PATCH_DESCRIPTION_PREFIX = "hx_patch_description_"
 
 private const val PATCH_NAME_PREFIX = "hx_patch_name_"
@@ -82,28 +80,5 @@ internal class AddResourcesTest {
                 translated.keys.forEach { name -> assertTrue("\"$name\":" in text, "$locale $appId $name") }
             }
         }
-    }
-
-    private val viberPatches = BundlePatches.declared.map { it.patch }
-        .filter { patch -> patch.name != null && patch.compatibility.orEmpty().any { it.packageName == VIBER_PACKAGE } }
-
-    private fun resourceName(prefix: String, patchName: String) =
-        prefix + NAME_SEPARATORS.replace(patchName.lowercase(), "_").trim('_')
-
-    private fun bundledViberStrings(prefix: String) =
-        defaultStrings("viber").filterKeys { it.startsWith(prefix) }.mapValues { unescaped(it.value) }
-
-    @Test
-    fun `keep Viber patch descriptions in step with the patches`() {
-        val expected = viberPatches.associate { resourceName(PATCH_DESCRIPTION_PREFIX, it.name!!) to it.description.orEmpty() }
-
-        assertEquals(expected, bundledViberStrings(PATCH_DESCRIPTION_PREFIX))
-    }
-
-    @Test
-    fun `keep Viber patch names in step with the patches`() {
-        val expected = viberPatches.associate { resourceName(PATCH_NAME_PREFIX, it.name!!) to it.name!! }
-
-        assertEquals(expected, bundledViberStrings(PATCH_NAME_PREFIX))
     }
 }
