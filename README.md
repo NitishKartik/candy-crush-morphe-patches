@@ -29,15 +29,15 @@ This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-pa
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.87.0](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.87.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`candy-crush-options`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.101.0-candy-crush.1](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.101.0-candy-crush.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`candy-crush-options`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 ### Hot apps
 
 <table align="center">
 <tr>
-<td align="center" valign="top" width="100"><a href="PATCHES.md#candy-crush-saga-comkingcandycrushsaga"><img src="https://publicmetadata.co.uk/com.king.candycrushsaga" width="40" height="40" align="top" alt=""><br>Candy Crush Saga</a><br><sub>12&nbsp;new&nbsp;patches<br>4&nbsp;fixed</sub></td>
-<td align="center" valign="top" width="100"><a href="PATCHES.md#candy-crush-soda-saga-comkingcandycrushsodasaga"><img src="https://publicmetadata.co.uk/com.king.candycrushsodasaga" width="40" height="40" align="top" alt=""><br>Candy Crush Soda Saga</a><br><sub>12&nbsp;new&nbsp;patches</sub></td>
-<td align="center" valign="top" width="100"><a href="PATCHES.md#blossom-blast-saga-comkingblossomblast"><img src="https://publicmetadata.co.uk/com.king.blossomblast" width="40" height="40" align="top" alt=""><br>Blossom Blast Saga</a><br><sub>5&nbsp;new&nbsp;patches</sub></td>
+<td align="center" valign="top" width="100"><a href="PATCHES.md#candy-crush-saga-comkingcandycrushsaga"><img src="https://publicmetadata.co.uk/com.king.candycrushsaga" width="40" height="40" align="top" alt=""><br>Candy Crush Saga</a><br><sub>12&nbsp;new&nbsp;patches<br>6&nbsp;fixed<br>1&nbsp;new&nbsp;version</sub></td>
+<td align="center" valign="top" width="100"><a href="PATCHES.md#candy-crush-soda-saga-comkingcandycrushsodasaga"><img src="https://publicmetadata.co.uk/com.king.candycrushsodasaga" width="40" height="40" align="top" alt=""><br>Candy Crush Soda Saga</a><br><sub>12&nbsp;new&nbsp;patches<br>1&nbsp;new&nbsp;version</sub></td>
+<td align="center" valign="top" width="100"><a href="PATCHES.md#blossom-blast-saga-comkingblossomblast"><img src="https://publicmetadata.co.uk/com.king.blossomblast" width="40" height="40" align="top" alt=""><br>Blossom Blast Saga</a><br><sub>5&nbsp;new&nbsp;patches<br>1&nbsp;new&nbsp;version</sub></td>
 </tr>
 </table>
 
@@ -48,9 +48,9 @@ This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-pa
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.king.blossomblast" width="24" height="24" align="top" alt=""> [**Blossom Blast Saga**](PATCHES.md#blossom-blast-saga-comkingblossomblast) | 5 | `100.234.0.1` | [`com.king.blossomblast`](https://play.google.com/store/apps/details?id=com.king.blossomblast) |
-| 2 | <img src="https://publicmetadata.co.uk/com.king.candycrushsaga" width="24" height="24" align="top" alt=""> [**Candy Crush Saga**](PATCHES.md#candy-crush-saga-comkingcandycrushsaga) | 12 | `1.340.0.1` | [`com.king.candycrushsaga`](https://play.google.com/store/apps/details?id=com.king.candycrushsaga) |
-| 3 | <img src="https://publicmetadata.co.uk/com.king.candycrushsodasaga" width="24" height="24" align="top" alt=""> [**Candy Crush Soda…**](PATCHES.md#candy-crush-soda-saga-comkingcandycrushsodasaga "Candy Crush Soda Saga") | 12 | `1.331.3` | [`com.king.candycrushsoda…`](https://play.google.com/store/apps/details?id=com.king.candycrushsodasaga "com.king.candycrushsodasaga") |
+| 1 | <img src="https://publicmetadata.co.uk/com.king.blossomblast" width="24" height="24" align="top" alt=""> [**Blossom Blast Saga**](PATCHES.md#blossom-blast-saga-comkingblossomblast) | 5 | `100.234.0.1`&nbsp;+1 | [`com.king.blossomblast`](https://play.google.com/store/apps/details?id=com.king.blossomblast) |
+| 2 | <img src="https://publicmetadata.co.uk/com.king.candycrushsaga" width="24" height="24" align="top" alt=""> [**Candy Crush Saga**](PATCHES.md#candy-crush-saga-comkingcandycrushsaga) | 12 | `1.340.0.1`&nbsp;+1 | [`com.king.candycrushsaga`](https://play.google.com/store/apps/details?id=com.king.candycrushsaga) |
+| 3 | <img src="https://publicmetadata.co.uk/com.king.candycrushsodasaga" width="24" height="24" align="top" alt=""> [**Candy Crush Soda…**](PATCHES.md#candy-crush-soda-saga-comkingcandycrushsodasaga "Candy Crush Soda Saga") | 12 | `1.331.3`, `1.332.6` | [`com.king.candycrushsoda…`](https://play.google.com/store/apps/details?id=com.king.candycrushsodasaga "com.king.candycrushsodasaga") |
 | 4 | [**Universal**](PATCHES.md#universal) | 1 | - | - |
 
 </details>
