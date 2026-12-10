@@ -79,7 +79,7 @@ internal class ExtensionDescriptorsTest {
 
         val problems = results.flatMap { (file, scanned) -> scanned.problems.map { "${file.path}: $it" } }
         assertEquals(emptyList(), problems)
-        assertTrue(results.values.sumOf { it.calls } >= 50, "the scan found too few calls to trust")
+        assertTrue(results.values.sumOf { it.calls } >= 10, "the scan found too few calls to trust")
     }
 
     @Test

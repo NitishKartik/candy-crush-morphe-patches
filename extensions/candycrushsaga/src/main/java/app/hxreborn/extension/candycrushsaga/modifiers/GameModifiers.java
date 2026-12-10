@@ -124,7 +124,7 @@ public final class GameModifiers {
         try {
             System.loadLibrary("ccsmodifiers");
             int amount = extraMovesAmount();
-            int result = amount > 0 ? activateWithExtraMoves(this.features, amount) : activate(this.features);
+            int result = (amount > 0) ? activateWithExtraMoves(this.features, amount) : activate(this.features);
             recordActivation(result);
         } catch (LinkageError | SecurityException ex) {
             this.finished = !this.recovering;

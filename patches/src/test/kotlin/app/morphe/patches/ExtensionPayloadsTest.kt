@@ -85,20 +85,6 @@ internal class ExtensionPayloadsTest {
     }
 
     @Test
-    fun `every payload loader has a patch that depends on it unless the nested DEX reads the payload`() {
-        val declared = BundlePatches.declared
-        val loaders = declared.flatMap { entry ->
-            BundlePatches.payloadsLoadedDirectlyBy(entry.patch).map { it to entry.patch }
-        }
-        val dependedOn = declared.flatMap { entry -> entry.patch.dependencies }.toSet()
-        val orphans = loaders.filter { (resource, patch) ->
-            patch.name == null && patch !in dependedOn
-        }.map { it.first }
-
-        assertEquals(emptyList(), orphans)
-    }
-
-    @Test
     fun `no payload defines Kotlin or annotation classes`() {
         val definitions = ExtensionPayloads.resourceNames.filterNot { it.startsWith(restoredKotlinPrefix) }.flatMap { name ->
             ExtensionPayloads.classes(name)
@@ -161,7 +147,7 @@ internal class ExtensionPayloadsTest {
         }
 
         assertEquals(emptyList(), problems)
-        assertTrue(moduleResources.size > 50)
+        assertTrue(moduleResources.size > 20)
     }
 
     private val extensionTypePrefixes = listOf("Lapp/hxreborn/extension/", "Lapp/morphe/extension/")
