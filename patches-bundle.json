@@ -1,6 +1,6 @@
 {
   "created_at": "2026-11-24T16:29:26",
-  "description": "Candy Crush Saga 1.340.0.1 adds patch-time settings for the quantity of each booster, the duration of unlimited lives in hours, and extra moves per level. Defaults are 1,000 boosters, 24 hours, and 5 moves.",
+  "description": "Candy Crush Saga, Candy Crush Soda Saga and Blossom Blast Saga patches with patch-time settings for booster quantity, unlimited lives in hours and extra moves per level. Defaults are 1,000 boosters, 24 hours and 5 moves.",
   "download_url": "https://github.com/NitishKartik/candy-crush-morphe-patches/releases/download/v1.87.0-candy-crush.1/patches-1.87.0.mpp",
   "signature_download_url": "",
   "version": "1.87.0"

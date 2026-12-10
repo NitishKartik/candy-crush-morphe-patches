@@ -5,7 +5,7 @@ body:
       value: |
         Before you post:
 
-        - Check the [open requests](https://github.com/hxreborn/morphe-patches/discussions/categories/app-requests?discussions_q=is%3Aopen+category%3A%22App+Requests%22+sort%3Atop) first. If your app is there, upvote it instead of opening another one.
+        - Check the [open requests](https://github.com/NitishKartik/candy-crush-morphe-patches/discussions/categories/app-requests?discussions_q=is%3Aopen+category%3A%22App+Requests%22+sort%3Atop) first. If your app is there, upvote it instead of opening another one.
         - One app per request. Use the app's name as the title.
         - A bot checks every request. It links bundles that already patch the app, points out duplicates and asks for anything missing. You can have 3 requests open at a time.
         - Hobby project. Upvotes show demand. They don't set the order, and nothing is promised.
@@ -16,7 +16,7 @@ body:
     attributes:
       label: App
       description: Full name of the app as shown on the Play Store, with a link.
-      placeholder: Duolingo, https://play.google.com/store/apps/details?id=com.duolingo
+      placeholder: Candy Crush Saga, https://play.google.com/store/apps/details?id=com.king.candycrushsaga
     validations:
       required: true
   - type: input
@@ -24,7 +24,7 @@ body:
     attributes:
       label: Package name
       description: The Android package name, if you know it.
-      placeholder: com.duolingo
+      placeholder: com.king.candycrushsaga
     validations:
       required: false
   - type: textarea
@@ -33,9 +33,9 @@ body:
       label: Requested features
       description: What should the patch do? Name the locked features as the app names them.
       placeholder: |
-        Unlimited hearts
-        Offline lessons
-        No ads between lessons
+        Configurable boosters
+        Configurable unlimited lives duration
+        Configurable extra moves per level
     validations:
       required: true
   - type: textarea

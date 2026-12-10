@@ -219,13 +219,12 @@ tasks.register("testExtensions") {
 }
 
 tasks.register("checkExtensions") {
-    description = "Runs Checkstyle, lint and the MovieBox API level check of every extension module"
+    description = "Runs Checkstyle and lint of every extension module"
     dependsOn(
         extensionProjects.map { module ->
             module.tasks.matching {
                 it.name == "checkstyle" ||
                     it.name == "verifyPayloadClasses" ||
-                    it.name == "checkMovieBoxApiLevel" ||
                     (it.name == "lintRelease" && module.file("src/main/java").isDirectory)
             }
         },

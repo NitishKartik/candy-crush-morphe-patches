@@ -16,12 +16,12 @@ group = "app.hxreborn"
 
 patches {
     about {
-        name = "hxreborn’s patches"
-        description = "Unlocks premium features and removes ads and tracking in 100+ Android apps"
-        source = "git@github.com:hxreborn/morphe-patches.git"
-        author = "hxreborn"
-        contact = "https://github.com/hxreborn/morphe-patches/issues"
-        website = "https://github.com/hxreborn/morphe-patches"
+        name = "Candy Crush patches"
+        description = "Adds configurable boosters, unlimited lives and extra moves, and removes ads and tracking in Candy Crush Saga, Candy Crush Soda Saga and Blossom Blast Saga"
+        source = "git@github.com:NitishKartik/candy-crush-morphe-patches.git"
+        author = "NitishKartik"
+        contact = "https://github.com/NitishKartik/candy-crush-morphe-patches/issues"
+        website = "https://github.com/NitishKartik/candy-crush-morphe-patches"
         license = "GPLv3"
     }
 }
@@ -87,9 +87,6 @@ tasks {
 
     processResources {
         inputs.property("version", project.version)
-        filesMatching("proton-bundle-version.txt") {
-            expand("version" to project.version)
-        }
     }
 
     withType<Test> {
