@@ -71,6 +71,13 @@ If the button does not open Morphe Manager, manually add this repository URL in 
 
 Manager needs Android 8.0 or later.
 
+### Older releases
+
+The **Add to Morphe** button always adds the latest release and keeps updating it. To install an
+older build, open that release and use its **pinned** Add to Morphe button, or download its `.mpp`
+and import it with **Sources → + → Local files**. Pinned sources live under `legacy/` and never
+auto-update.
+
 ## Building
 
 You need Java 21, the Android SDK (`ANDROID_HOME` or `sdk.dir` in `local.properties`) and a GitHub
