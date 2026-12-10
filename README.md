@@ -12,7 +12,10 @@ Patches for **Candy Crush Saga**, **Candy Crush Soda Saga** and **Blossom Blast 
 
 ## Custom options
 
-[**Add to Morphe**](https://morphe.software/add-source?github=NitishKartik/candy-crush-morphe-patches&app=com.king.candycrushsaga&name=Candy%20Crush%20Custom) · [Latest release](https://github.com/NitishKartik/candy-crush-morphe-patches/releases)
+**Add this Candy Crush source to Morphe:**  
+[![Add to Morphe](https://img.shields.io/badge/Morphe-Add%20this%20source-00A8FF?style=for-the-badge)](https://morphe.software/add-source?github=NitishKartik/candy-crush-morphe-patches&app=com.king.candycrushsaga&name=Candy%20Crush%20Custom)
+
+[Latest release](https://github.com/NitishKartik/candy-crush-morphe-patches/releases)
 
 Open the option for **Add boosters**, **Unlimited lives**, or **Add extra moves** on the patch selection screen and enter a custom value:
 
@@ -59,9 +62,10 @@ This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-pa
 
 ## Installing
 
-Manually add this repo URL to Morphe Manager: https://github.com/NitishKartik/candy-crush-morphe-patches
+If the button does not open Morphe Manager, manually add this repository URL in Morphe Manager:
+`https://github.com/NitishKartik/candy-crush-morphe-patches`
 
-<a href="https://morphe.software/add-source?github=NitishKartik/candy-crush-morphe-patches&amp;app=com.king.candycrushsaga&amp;name=Candy%20Crush%20Custom">
+<a href="https://morphe.software/add-source?github=NitishKartik/candy-crush-morphe-patches&amp;app=com.king.candycrushsaga&amp;name=Candy%20Crush%20Custom" title="Add Candy Crush patches to Morphe">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
