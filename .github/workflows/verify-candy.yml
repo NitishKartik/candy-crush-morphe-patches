@@ -1,0 +1,25 @@
+name: Verify candy build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v7
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Gradle tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test :testExtensions :checkExtensions --no-daemon
+      - name: Build bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon

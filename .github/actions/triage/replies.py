@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
 from versions import APK_DOWNLOAD_WARNING, APK_VERSION_URLS
 
-REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("REPO") or "hxreborn/morphe-patches"
+REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("REPO") or "NitishKartik/candy-crush-morphe-patches"
 NEW_ISSUE = f"https://github.com/{REPO}/issues/new?template="
 FORMS = {
     "bug_report": ("Patching failed", "patching won't start, stops with an error or the APK won't install"),
