@@ -90,6 +90,21 @@ token with `read:packages`:
 The build writes the bundle to `patches/build/libs/`. See the
 [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for setup instructions.
 
+## Working on this repository
+
+- [AGENTS.md](AGENTS.md) — rules and workflow for AI agents and maintainers.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — human contributor guide.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how patches, extensions and native libraries fit together.
+- [docs/BUILDING.md](docs/BUILDING.md) — local and CI builds, rebuilding the native library.
+- [docs/RELEASING.md](docs/RELEASING.md) — one-command release and the manual fallback.
+- [docs/SOURCES.md](docs/SOURCES.md) — how Morphe resolves sources, `main`, and pinned `legacy` bundles.
+
+Quick release, from any device with `gh`:
+
+```bash
+python3 tools/release.py 1.101.0-candy-crush.2 --notes-file notes.md
+```
+
 ## Disclaimer
 
 These patches are provided as is, without warranty of any kind, for **educational and personal

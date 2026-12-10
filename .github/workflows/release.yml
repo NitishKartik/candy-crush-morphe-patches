@@ -1,120 +1,151 @@
 name: Release
 
+# One-click release. Builds the bundle, regenerates the metadata files, publishes
+# the GitHub release and updates patches-bundle.json on main.
+#
+# Trigger it from the Actions tab or with tools/release.py.
+# Set dry_run to build and prepare everything without publishing or pushing.
+
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      checksum:
+      version:
+        description: Version to release, for example 1.101.0-candy-crush.2
         required: true
         type: string
+      notes:
+        description: Optional release notes in Markdown. A default is generated when empty.
+        required: false
+        type: string
+      dry_run:
+        description: Build and prepare only, do not publish or push
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
-    name: Release
-    concurrency:
-      group: release
-      cancel-in-progress: false
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-      discussions: write
-      packages: write
-      id-token: write
-      attestations: write
+    name: Build and publish
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up scripts
-        uses: ./.github/actions/setup
+      - name: Write the version
+        run: |
+          python3 - "${{ inputs.version }}" <<'PY'
+          import pathlib, re, sys
+          version = sys.argv[1]
+          path = pathlib.Path("gradle.properties")
+          text = path.read_text(encoding="utf-8")
+          text = re.sub(r"(?m)^version\s*=.*$", f"version = {version}", text, count=1)
+          path.write_text(text, encoding="utf-8")
+          PY
 
-      - uses: ./.github/actions/download-bundle
-        with:
-          checksum: ${{ inputs.checksum }}
-
-      - name: Install dependencies
-        run: npm ci --fetch-retries=3 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=15000
-
-      - name: Release
-        run: ./node_modules/.bin/semantic-release
-        id: release
+      - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          ./gradlew :patches:test :testExtensions :checkExtensions \
+            :patches:generatePatchesList :patches:buildAndroid \
+            -Pversion="${{ inputs.version }}" --no-daemon
 
-      - name: Attest
-        if: "!cancelled() && steps.release.outputs.new_release_tagged == 'true'"
-        uses: actions/attest-build-provenance@v4
+      - name: Verify the bundle
+        run: |
+          version="${{ inputs.version }}"
+          bundle="patches/build/libs/patches-$version.mpp"
+          test -f "$bundle"
+          test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
+
+      - name: Regenerate metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 .github/scripts/generate_issue_forms.py patches-list.json
+          python3 .github/scripts/generate_patches_readme.py "${{ github.repository }}" main
+          python3 - "${{ inputs.version }}" "${{ github.repository }}" <<'PY'
+          import datetime, json, pathlib, sys
+          version, repo = sys.argv[1], sys.argv[2]
+          path = pathlib.Path("patches-bundle.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["version"] = version
+          data["created_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+          data["download_url"] = (
+              f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp"
+          )
+          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Write release notes
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -n "$NOTES" ]; then
+            printf '%s\n' "$NOTES" > release-notes.md
+          else
+            cat > release-notes.md <<'EOF'
+          [**Add to Morphe**](https://morphe.software/add-source?github=__REPO__&app=com.king.candycrushsaga&name=Candy%20Crush%20Custom)
+
+          Candy Crush Saga, Candy Crush Soda Saga and Blossom Blast Saga only.
+
+          If the button does not open Morphe Manager, manually add this repository URL:
+
+          https://github.com/__REPO__
+          EOF
+            sed -i "s|__REPO__|${{ github.repository }}|g" release-notes.md
+          fi
+
+      - name: Commit metadata
+        if: inputs.dry_run == false
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-list.json patches-bundle.json PATCHES.md README.md .github/ISSUE_TEMPLATE
+          if git diff --cached --quiet; then
+            echo "No metadata changes to commit"
+          else
+            git commit -m "chore(release): ${{ inputs.version }}"
+            git push origin HEAD:main
+          fi
+
+      - name: Publish release
+        if: inputs.dry_run == false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${{ inputs.version }}"
+          asset="patches/build/libs/patches-$version.mpp"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists, replacing its asset and notes"
+            gh release upload "v$version" "$asset" --clobber
+            gh release edit "v$version" --notes-file release-notes.md --target main
+          else
+            gh release create "v$version" "$asset" --target main \
+              --title "Candy Crush patches $version" --notes-file release-notes.md
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
-
-      - name: Reconcile issues fixed in this release
-        if: "!cancelled() && steps.release.outputs.new_release_tagged == 'true'"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.new_release_git_tag }}
-          LAST: ${{ steps.release.outputs.last_release_git_tag }}
-        run: python3 .github/scripts/release_issues.py "$REPO" "$LAST" "$TAG" --apply
-
-      - name: Comment on app requests shipped in the pre-release
-        if: "!cancelled() && steps.release.outputs.new_release_tagged == 'true' && github.ref_name == 'dev'"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.new_release_git_tag }}
-          LAST: ${{ steps.release.outputs.last_release_git_tag }}
-        run: |
-          set -o pipefail
-          discussion=.github/actions/triage/discussion.sh
-          git show "$LAST:patches-list.json" > "$RUNNER_TEMP/previous.json"
-          git show "$TAG:patches-list.json" > "$RUNNER_TEMP/current.json"
-          bash -eo pipefail "$discussion" list app-requests > "$RUNNER_TEMP/requests.json"
-          python3 .github/scripts/shipped_requests.py "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/current.json" "$RUNNER_TEMP/requests.json" "$TAG" "$REPO" |
-          while read -r row; do
-            n=$(jq -r .number <<< "$row")
-            app=$(jq -r .app <<< "$row")
-            jq -r .comment <<< "$row" > "$RUNNER_TEMP/comment.md"
-            bash -eo pipefail "$discussion" comment "$n" "$RUNNER_TEMP/comment.md" >/dev/null
-            bash -eo pipefail "$discussion" add-labels "$n" "in progress"
-            mapfile -t waiting < <(jq -r --argjson n "$n" '.[] | select(.number == $n) | (.labels // [])[].name
-              | select(. == "other bundle" or . == "needs info")' "$RUNNER_TEMP/requests.json")
-            [ "${#waiting[@]}" -eq 0 ] || bash -eo pipefail "$discussion" remove-labels "$n" "${waiting[@]}"
-            echo "commented on #$n ($app) for $TAG"
-          done
-
-      - name: Close shipped app requests
-        if: "!cancelled() && steps.release.outputs.new_release_tagged == 'true' && github.ref_name == 'main'"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.new_release_git_tag }}
-          LAST: ${{ steps.release.outputs.last_release_git_tag }}
-        run: |
-          discussion=.github/actions/triage/discussion.sh
-          git show "$LAST:patches-list.json" > "$RUNNER_TEMP/previous.json"
-          git show "$TAG:patches-list.json" > "$RUNNER_TEMP/current.json"
-          bash -eo pipefail "$discussion" list app-requests > "$RUNNER_TEMP/requests.json"
-          python3 .github/scripts/shipped_requests.py "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/current.json" "$RUNNER_TEMP/requests.json" |
-          while read -r row; do
-            n=$(jq -r .number <<< "$row")
-            app=$(jq -r .app <<< "$row")
-            printf '<!-- shipped-bot -->\n%s\n' "$(python3 .github/actions/triage/replies.py shipped app="$app" tag="$TAG")" \
-              > "$RUNNER_TEMP/comment.md"
-            bash -eo pipefail "$discussion" comment "$n" "$RUNNER_TEMP/comment.md" >/dev/null
-            if jq -e --argjson n "$n" '.[] | select(.number == $n) | (.labels // []) | map(.name) | index("in progress")' "$RUNNER_TEMP/requests.json" >/dev/null; then
-              bash -eo pipefail "$discussion" remove-labels "$n" "in progress"
-            fi
-            bash -eo pipefail "$discussion" close "$n" RESOLVED
-            bash -eo pipefail "$discussion" lock "$n"
-            echo "closed #$n ($app) as shipped in $TAG"
-          done
+          name: release-bundle
+          path: |
+            patches/build/libs/patches-*.mpp
+            patches-list.json
+            patches-bundle.json
+            release-notes.md
+          if-no-files-found: warn
