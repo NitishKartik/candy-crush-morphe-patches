@@ -44,7 +44,7 @@ body:
 
         - Repatch on the newest release.
         - Install the unpatched APK and repeat the steps.
-        - Search open and closed reports [here](https://github.com/hxreborn/morphe-patches/issues?q=is%3Aissue).
+        - Search open and closed reports [here](https://github.com/NitishKartik/candy-crush-morphe-patches/issues?q=is%3Aissue).
   - type: dropdown
     id: what-does-not-work
     attributes:

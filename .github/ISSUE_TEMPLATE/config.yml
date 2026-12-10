@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 📱 App request
-    url: https://github.com/hxreborn/morphe-patches/discussions/new?category=app-requests
-    about: "Request patches for an app not supported here yet. Requests live in Discussions, where you can upvote them."
-  - name: ❓ Question
-    url: https://github.com/hxreborn/morphe-patches/discussions/new?category=q-a
-    about: "How do I patch, install or use something? Ask in Q&A."
+  - name: 📖 Supported games and versions
+    url: https://github.com/NitishKartik/candy-crush-morphe-patches#patches-list
+    about: "Candy Crush Saga, Candy Crush Soda Saga and Blossom Blast Saga, and the versions this bundle targets."
+  - name: 🧭 Installing and updating
+    url: https://github.com/NitishKartik/candy-crush-morphe-patches#installing
+    about: "How to add the source in Morphe Manager, install a release, or use a pinned older build."
   - name: Another bundle's patches
     url: https://morphe-patches.software/#apps
-    about: "Patches from a different bundle aren't maintained here. Find the bundle that ships them."
+    about: "Patches for any other app are not maintained here. Find the bundle that ships them."

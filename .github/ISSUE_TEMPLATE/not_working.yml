@@ -13,12 +13,12 @@ body:
         Before you file:
 
         - 🚨 Patching won't start, stops with an error or the APK won't install: use
-          [Patching failed](https://github.com/hxreborn/morphe-patches/issues/new?template=bug_report.yml).
+          [Patching failed](https://github.com/NitishKartik/candy-crush-morphe-patches/issues/new?template=bug_report.yml).
         - Repatch on the newest release.
         - Install the unpatched APK and repeat the steps.
-        - Search open and closed reports [here](https://github.com/hxreborn/morphe-patches/issues?q=is%3Aissue).
+        - Search open and closed reports [here](https://github.com/NitishKartik/candy-crush-morphe-patches/issues?q=is%3Aissue).
         - App version newer than the ones listed below: that's an
-          [app update request](https://github.com/hxreborn/morphe-patches/issues/new?template=app_update.yml), not a bug.
+          [app update request](https://github.com/NitishKartik/candy-crush-morphe-patches/issues/new?template=app_update.yml), not a bug.
   - type: dropdown
     id: app
     attributes:
@@ -52,11 +52,8 @@ body:
       options:
         # generated:versions
         - "1.101.0-candy-crush.1"
-        - "1.102.0-dev.1"
-        - "1.101.1-dev.2"
-        - "1.101.1-dev.1"
-        - "1.101.0-dev.4"
-        - "1.101.0"
+        - "1.87.0-candy-crush.2"
+        - "1.87.0-candy-crush.1"
         - "Older than these"
         # /generated
     validations:

@@ -3,101 +3,25 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before you post:
+        This bundle only patches **Candy Crush Saga**, **Candy Crush Soda Saga** and
+        **Blossom Blast Saga**. Requests for any other app are closed.
 
-        - Check the [open requests](https://github.com/hxreborn/morphe-patches/discussions/categories/app-requests?discussions_q=is%3Aopen+category%3A%22App+Requests%22+sort%3Atop) first. If your app is there, upvote it instead of opening another one.
-        - One app per request. Use the app's name as the title.
-        - A bot checks every request. It links bundles that already patch the app, points out duplicates and asks for anything missing. You can have 3 requests open at a time.
-        - Hobby project. Upvotes show demand. They don't set the order, and nothing is promised.
-        - Features that depend on the app's servers (AI, cloud sync, streaming quality) may not be patchable.
-          It varies by app, so ask if you're not sure.
-        - Requests for movie and series apps and exam preparation apps aren't being taken for now and are closed.
-        - Android TV apps, Android Auto apps and region unlocks are unlikely to be taken on.
+        - Check the [supported games and versions](https://github.com/NitishKartik/candy-crush-morphe-patches#patches-list) first.
+        - A game version newer than the ones listed there? Open an
+          [app update request](https://github.com/NitishKartik/candy-crush-morphe-patches/issues/new?template=app_update.yml) instead.
+        - For patches of other apps, use another bundle: https://morphe-patches.software/#apps
   - type: input
-    id: app_name
+    id: game
     attributes:
-      label: App
-      description: Full name of the app as shown on the Play Store, with a link.
-      placeholder: Duolingo, https://play.google.com/store/apps/details?id=com.duolingo
-    validations:
-      required: true
-  - type: input
-    id: package_name
-    attributes:
-      label: Package name
-      description: The Android package name. It's the text after id= in the app's Play Store link.
-      placeholder: com.duolingo
-    validations:
-      required: true
-  - type: dropdown
-    id: platform
-    attributes:
-      label: Where the app runs
-      description: Pick the device the app is built for.
-      options:
-        - Phone or tablet
-        - Android TV
-        - Android Auto
-    validations:
-      required: true
-  - type: dropdown
-    id: category
-    attributes:
-      label: App category
-      description: Pick the closest match.
-      options:
-        - Movies and series streaming
-        - Exam preparation
-        - Music and audio
-        - Video, photo and design
-        - Social and messaging
-        - Games
-        - Productivity and tools
-        - Health and fitness
-        - Language learning and education
-        - Maps, travel and transport
-        - Other
-    validations:
-      required: true
-  - type: dropdown
-    id: wants
-    attributes:
-      label: What you want
-      description: Pick everything that applies.
-      multiple: true
-      options:
-        - Premium features
-        - Remove ads
-        - Region restriction
-        - Something else
+      label: Game
+      description: One of the three supported games, or the request will be closed.
+      placeholder: Candy Crush Saga
     validations:
       required: true
   - type: textarea
-    id: features
+    id: request
     attributes:
-      label: Requested features
-      description: What should the patch do? Name the locked features as the app names them.
-      placeholder: |
-        Unlimited hearts
-        Offline lessons
-        No ads between lessons
+      label: What you are missing
+      description: The game version and what does not work right now.
     validations:
       required: true
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional info
-      description: Anything else useful, such as screenshots of the paywall.
-    validations:
-      required: true
-  - type: checkboxes
-    id: acknowledgements
-    attributes:
-      label: Acknowledgements
-      options:
-        - label: I searched open and closed requests and this isn't a duplicate.
-          required: true
-        - label: I haven't requested this app from another patch bundle.
-          required: true
-        - label: I understand that features depending on the app's servers (AI, cloud sync, streaming quality) may not be patchable.
-          required: true

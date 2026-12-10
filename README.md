@@ -32,7 +32,7 @@ This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-pa
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.101.0-candy-crush.1](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.101.0-candy-crush.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`candy-crush-options`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.101.0-candy-crush.1](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.101.0-candy-crush.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 ### Hot apps
 
@@ -99,6 +99,7 @@ The build writes the bundle to `patches/build/libs/`. See the
 - [docs/RELEASING.md](docs/RELEASING.md) — one-command release and the manual fallback.
 - [docs/SOURCES.md](docs/SOURCES.md) — how Morphe resolves sources, `main`, and pinned `legacy` bundles.
 - [docs/UPSTREAM.md](docs/UPSTREAM.md) — rebasing onto a newer hxreborn release without losing the fork's changes.
+- [docs/AUTOMATION.md](docs/AUTOMATION.md) — which workflows and scripts are required, and which are optional upstream leftovers.
 
 Quick release, from any device with `gh`:
 

@@ -46,7 +46,7 @@ extensions/                  Java source compiled to .mpe payloads (not shipped 
 legacy/<version>/            pinned patches-bundle.json for old releases
 tools/release.py             trigger the Release workflow and watch it
 tools/new_legacy.py          create a pinned legacy bundle
-.github/workflows/           CI (build + release)
+.github/workflows/           CI (build + release; see docs/AUTOMATION.md)
 docs/                        architecture, building, releasing, sources, upstream rebases
 ```
 

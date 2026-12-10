@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` for **v1.101.0-candy-crush.1** (`candy-crush-options`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
+> Generated from `patches-list.json` for **v1.101.0-candy-crush.1** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
 
 ---
 

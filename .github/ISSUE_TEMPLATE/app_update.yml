@@ -11,8 +11,8 @@ body:
         One request per app version.
 
         - The README lists the supported versions under each app. A version listed there needs no request.
-        - Check the [open update requests](https://github.com/hxreborn/morphe-patches/issues?q=is%3Aissue+state%3Aopen+label%3Aapp-update) first. Yours may already be tracked.
-        - A listed version that no longer patches or works is a [bug report](https://github.com/hxreborn/morphe-patches/issues/new/choose), not an update.
+        - Check the [open update requests](https://github.com/NitishKartik/candy-crush-morphe-patches/issues?q=is%3Aissue+state%3Aopen+label%3Aapp-update) first. Yours may already be tracked.
+        - A listed version that no longer patches or works is a [bug report](https://github.com/NitishKartik/candy-crush-morphe-patches/issues/new/choose), not an update.
   - type: dropdown
     id: app
     attributes:

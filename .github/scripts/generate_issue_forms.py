@@ -32,6 +32,9 @@ for app in sorted(targets, key=str.lower):
     app_versions.append(f"{app} (another version, type it below)")
 
 tags = subprocess.run(["git", "tag", "--sort=-v:refname"], capture_output=True, text=True).stdout.split()
+# Only this fork's tags. The checkout also carries upstream hxreborn tags, which must not
+# appear in the version dropdown.
+tags = [t for t in tags if "-candy-crush." in t]
 versions = [data["version"]] + [t.lstrip("v") for t in tags if t.lstrip("v") != data["version"]]
 recent = versions[:RECENT_RELEASES]
 stable = next((v for v in versions if "-" not in v), "")

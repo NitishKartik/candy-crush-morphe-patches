@@ -1,0 +1,55 @@
+# Automation
+
+Two workflows matter for day-to-day work. The rest are optional GitHub housekeeping inherited from
+upstream; they are safe to ignore or delete.
+
+## Required
+
+| Workflow | File | Trigger | What it does |
+|---|---|---|---|
+| **Build** | `.github/workflows/build_pull_request.yml` | push or PR to `main`, or manual | Runs the tests, builds the `.mpp`, verifies its version, uploads the bundle as an artifact. |
+| **Release** | `.github/workflows/release.yml` | manual only | Runs the same build, regenerates metadata, commits it to `main`, and publishes the GitHub release. |
+
+Both build on GitHub's runners, so a phone or a machine without an Android SDK can still produce a
+release. Start them from the Actions tab or with the scripts below.
+
+## Scripts
+
+| Script | Use |
+|---|---|
+| `tools/release.py <version>` | Start **Release** and watch it. `--dry-run` builds without publishing. |
+| `tools/new_legacy.py <version>` | Create a frozen `legacy/<version>/patches-bundle.json` so an old release keeps its pinned Add to Morphe button. |
+
+Both need `git` and an authenticated `gh`. See [RELEASING.md](RELEASING.md).
+
+## Optional, inherited from upstream
+
+These exist because this repository started as a fork of hxreborn's patches. They are not needed to
+build, test or release the bundle.
+
+| Workflow | Purpose | Notes |
+|---|---|---|
+| `labels.yml` | Applies labels from `.github/labels.json` and triages issues. | Tolerates the missing `app-requests` discussion category. |
+| `issue_triage.yml` | Previews and triages app-request issues and discussions. | Assumes upstream discussion categories; inert when they are absent. |
+| `issue_review.yml`, `issue_comments.yml` | Automated replies and issue review. | Inert without matching issues. |
+| `stale.yml` | Closes stale issues and discussions. | Optional. |
+| `open_pull_request.yml` | Opens a PR when `dev` is pushed. | Never runs: this fork has no `dev` branch. |
+| `app_updates.yml` | Weekly upstream version check. | It targets upstream's branch layout and discussion categories; expect failures and ignore them. |
+| `.releaserc`, `package.json` | semantic-release setup. | Unused. Releases use `release.yml` instead. |
+
+If you want a minimal copy, keep only `build_pull_request.yml`, `release.yml`, `tools/`, `legacy/`
+and `docs/`.
+
+## Secrets and permissions
+
+`GITHUB_TOKEN` is provided automatically. The **Release** workflow needs `contents: write`, which is
+declared in the file. No personal token is stored in the repository; `tools/release.py` uses the
+local `gh` login.
+
+The build reads Morphe libraries from GitHub Packages, so it needs a token with `read:packages`.
+The workflow already passes `secrets.GITHUB_TOKEN`.
+
+## Scheduled jobs
+
+Only `stale.yml`, `issue_triage.yml`, `labels.yml` and `app_updates.yml` have schedules. None of them
+can publish a release. A missed or failed scheduled run never affects a release.

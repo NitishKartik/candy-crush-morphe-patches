@@ -131,7 +131,11 @@ def reconcile_issue(repo, item, patches_list):
 def reconcile_discussions(repo):
     command = ["bash", ".github/actions/triage/discussion.sh"]
     env = {**os.environ, "REPO": repo}
-    output = subprocess.run([*command, "list", "app-requests"], env=env, check=True, capture_output=True, text=True)
+    try:
+        output = subprocess.run([*command, "list", "app-requests"], env=env, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError:
+        # This fork ships no app-requests discussion category, so there is nothing to reconcile.
+        return
     for item in json.loads(output.stdout):
         if item["state"] != "CLOSED" or "bot-wrong" in label_names(item):
             continue
