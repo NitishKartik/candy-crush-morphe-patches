@@ -100,6 +100,7 @@ The build writes the bundle to `patches/build/libs/`. See the
 - [docs/SOURCES.md](docs/SOURCES.md) — how Morphe resolves sources, `main`, and pinned `legacy` bundles.
 - [docs/UPSTREAM.md](docs/UPSTREAM.md) — rebasing onto a newer hxreborn release without losing the fork's changes.
 - [docs/AUTOMATION.md](docs/AUTOMATION.md) — which workflows and scripts are required, and which are optional upstream leftovers.
+- [reports/](reports/) — dated reports of every change, newest first. Read these before changing something.
 
 Quick release, from any device with `gh`:
 

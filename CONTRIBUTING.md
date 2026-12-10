@@ -29,6 +29,8 @@ a GitHub token with `read:packages`.
    `libccsmodifiers.so` for **both** Saga and Soda and commit both files.
 4. Run the tests you can. If you have no Android SDK, push and let the **Build** workflow run.
 5. Commit with a clear conventional message (`fix:`, `feat:`, `docs:`, `chore:`).
+6. Add a work report: `python3 tools/new_report.py "<short title>"`, fill it in, and commit it with
+   the change. See [reports/README.md](reports/README.md).
 
 ## Releasing
 

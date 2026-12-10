@@ -30,6 +30,9 @@ Bundles are published as `.mpp` files and consumed by Morphe Manager from
    rebuilt when the corresponding Java/JNI code changes. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 6. **Do not add other apps.** This fork is intentionally scoped to the three games above.
 7. **Ask before deleting** user content, releases, tags, or workflows.
+8. **Write a work report.** After finishing a task, add `reports/YYYY-MM-DD-<slug>.md` from
+   [reports/TEMPLATE.md](reports/TEMPLATE.md), list files changed and the verification you ran, and
+   add it to the table in [reports/README.md](reports/README.md). Never rewrite old reports.
 
 ## Layout
 
@@ -44,6 +47,7 @@ patches/                     Kotlin patch definitions + bundled native libs
   src/main/resources/        .so files and bundled dex/mpe payloads
 extensions/                  Java source compiled to .mpe payloads (not shipped directly)
 legacy/<version>/            pinned patches-bundle.json for old releases
+reports/                     one work report per task/session (this is the project's memory)
 tools/release.py             trigger the Release workflow and watch it
 tools/new_legacy.py          create a pinned legacy bundle
 .github/workflows/           CI (build + release; see docs/AUTOMATION.md)
@@ -64,7 +68,28 @@ python3 tools/release.py <version> --notes-file notes.md
 
 # Pin an old release so its Add to Morphe button keeps working
 python3 tools/new_legacy.py <version>
+
+# Start a work report after finishing a task
+python3 tools/new_report.py "<short title>" --author "<name or AI model>"
 ```
+
+## Work reports
+
+Every task ends with a report in [`reports/`](reports/):
+
+```bash
+cp reports/TEMPLATE.md "reports/$(date +%F)-short-title.md"
+```
+
+or
+
+```bash
+python3 tools/new_report.py "short title" --author "<your name>"
+```
+
+Record what changed, why, the files touched, and the verification you actually ran. Add a row to the
+table in `reports/README.md`. Reports are append-only; to correct one, write a new report and link
+back. Before starting a task, read the newest reports to see recent changes and follow-ups.
 
 ## Release in one line
 
