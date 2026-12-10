@@ -61,5 +61,6 @@ python3 tools/auto_report.py --version <version> --notes-file notes.md --dry-run
 
 | Date | Report | Scope |
 |---|---|---|
+| 2026-12-10 | [Device test: Candy Crush Saga 1.341.2.1](2026-12-10-device-test-candy-crush-saga-1-341-2-1.md) | Device test, no code change |
 | 2026-12-10 | [Device test confirmation for 1.101.0](2026-12-10-device-test-confirmation-for-1-101-0.md) | Device test, no code change |
 | 2026-12-10 | [Repository restructure and release automation](2026-12-10-repository-restructure.md) | Rebase to 1.101.0, docs, CI, legacy pins, templates |
