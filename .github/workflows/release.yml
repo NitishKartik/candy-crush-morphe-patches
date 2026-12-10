@@ -46,6 +46,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install metadata dependencies
+        run: python -m pip install --retries 3 --timeout 30 fonttools==4.68.0 brotli==1.2.1
+
       - name: Write the version
         run: |
           python3 - "${{ inputs.version }}" <<'PY'
