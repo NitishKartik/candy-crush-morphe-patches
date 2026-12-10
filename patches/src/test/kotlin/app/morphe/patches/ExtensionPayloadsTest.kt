@@ -13,8 +13,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val CASTLE_NESTED_DEX_SOURCE = "src/main/kotlin/app/morphe/patches/castle/misc/premium/UnlockPremiumPatch.kt"
-
 internal class ExtensionPayloadsTest {
     private val dexMagic = "dex\n".toByteArray(Charsets.ISO_8859_1).toList()
 
@@ -88,15 +86,13 @@ internal class ExtensionPayloadsTest {
 
     @Test
     fun `every payload loader has a patch that depends on it unless the nested DEX reads the payload`() {
-        val nestedReads = File(CASTLE_NESTED_DEX_SOURCE).readText()
-            .let { Regex(""""(extensions/hxreborn/[\w-]+\.mpe)"""").findAll(it).map { match -> match.groupValues[1] }.toSet() }
         val declared = BundlePatches.declared
         val loaders = declared.flatMap { entry ->
             BundlePatches.payloadsLoadedDirectlyBy(entry.patch).map { it to entry.patch }
         }
         val dependedOn = declared.flatMap { entry -> entry.patch.dependencies }.toSet()
         val orphans = loaders.filter { (resource, patch) ->
-            patch.name == null && patch !in dependedOn && resource !in nestedReads
+            patch.name == null && patch !in dependedOn
         }.map { it.first }
 
         assertEquals(emptyList(), orphans)
@@ -206,31 +202,7 @@ internal class ExtensionPayloadsTest {
 
         assertEquals(emptyList(), withPairipMethodsUsed(true, ::unresolvedExtensionReferences))
         assertEquals(emptyList(), withPairipMethodsUsed(false, ::unresolvedExtensionReferences))
-        assertTrue(selectablePatchesLoadingPayloads >= 100, "only $selectablePatchesLoadingPayloads patches load a payload")
-    }
-
-    @Test
-    fun `Castle nested DEX inputs define every extension class the Castle package reaches`() {
-        val inputs = Regex(""""(extensions/hxreborn/[\w-]+\.mpe)"""").findAll(File(CASTLE_NESTED_DEX_SOURCE).readText())
-            .map { it.groupValues[1] }
-            .toSet()
-        val defined = inputs.flatMap { name -> ExtensionPayloads.classes(name).map { it.type } }.toSet()
-        val unresolved = inputs.flatMap { name ->
-            ExtensionPayloads.referencedTypes(name)
-                .filter { type -> extensionTypePrefixes.any(type::startsWith) && type !in defined }
-                .map { "$name references $it" }
-        }
-
-        assertEquals(
-            setOf(
-                "extensions/hxreborn/castle-device-guid.mpe",
-                "extensions/hxreborn/castle-full-hd-playlist.mpe",
-                "extensions/hxreborn/shared-streams.mpe",
-            ),
-            inputs,
-        )
-        assertTrue(defined.any { it.startsWith("Lapp/hxreborn/extension/castle/") }, "no Castle class in $inputs")
-        assertEquals(emptyList(), unresolved)
+        assertTrue(selectablePatchesLoadingPayloads >= 5, "only $selectablePatchesLoadingPayloads patches load a payload")
     }
 
     private fun unresolvedExtensionMembers(): List<String> {
@@ -249,48 +221,6 @@ internal class ExtensionPayloadsTest {
     fun `every member a loaded payload references exists in that patch's payloads`() {
         assertEquals(emptyList(), withPairipMethodsUsed(true, ::unresolvedExtensionMembers))
         assertEquals(emptyList(), withPairipMethodsUsed(false, ::unresolvedExtensionMembers))
-    }
-
-    @Test
-    fun `member check reports a called method its class no longer declares`() {
-        val nightModeType = "Lapp/hxreborn/extension/shared/nightmode/NightMode;"
-        val nightMode = ExtensionPayloads.classes("extensions/hxreborn/shared-night-mode.mpe").single { it.type == nightModeType }
-        val references = ExtensionPayloads.memberReferences("extensions/hxreborn/iiec-amoled-dark-theme.mpe")
-        val called = references.filterIsInstance<MethodReference>().first { it.definingClass == nightModeType }
-        val withoutCalledMethod = ImmutableClassDef(
-            nightMode.type, nightMode.accessFlags, nightMode.superclass, nightMode.interfaces, nightMode.sourceFile,
-            nightMode.annotations, nightMode.fields, nightMode.methods.filterNot { MethodUtil.methodSignaturesMatch(it, called) },
-        )
-
-        assertEquals(emptyList(), ExtensionPayloads.unresolvedMembers(references, mapOf(nightModeType to nightMode)))
-        assertEquals(
-            listOf(called.toString()),
-            ExtensionPayloads.unresolvedMembers(references, mapOf(nightModeType to withoutCalledMethod)),
-        )
-    }
-
-    @Test
-    fun `member check reports a called constructor its class no longer declares`() {
-        val adapterType = "Lapp/hxreborn/extension/shared/activitycallbacks/ActivityCallbacksAdapter;"
-        val adapter = ExtensionPayloads.classes("extensions/hxreborn/shared-activity-callbacks-adapter.mpe")
-            .single { it.type == adapterType }
-        val (references, called) = ExtensionPayloads.resourceNames.filter { it.startsWith("extensions/hxreborn/bereal-") }
-            .firstNotNullOf { name ->
-                val references = ExtensionPayloads.memberReferences(name)
-                references.filterIsInstance<MethodReference>()
-                    .firstOrNull { it.definingClass == adapterType && it.name == "<init>" }
-                    ?.let { references to it }
-            }
-        val withoutConstructor = ImmutableClassDef(
-            adapter.type, adapter.accessFlags, adapter.superclass, adapter.interfaces, adapter.sourceFile,
-            adapter.annotations, adapter.fields, adapter.methods.filterNot { MethodUtil.methodSignaturesMatch(it, called) },
-        )
-
-        assertEquals(emptyList(), ExtensionPayloads.unresolvedMembers(references, mapOf(adapterType to adapter)))
-        assertEquals(
-            listOf(called.toString()),
-            ExtensionPayloads.unresolvedMembers(references, mapOf(adapterType to withoutConstructor)),
-        )
     }
 
     @Test

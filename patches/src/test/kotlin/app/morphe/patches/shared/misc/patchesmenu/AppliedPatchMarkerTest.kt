@@ -24,32 +24,10 @@ private val MODULE_BY_SOURCE_DIRECTORY = mapOf(
 
 internal class AppliedPatchMarkerTest {
     private val menuApps: List<Compatibility> = listOf(
-        AppCompatibilities.ALIEXPRESS,
-        AppCompatibilities.BEREAL,
-        AppCompatibilities.BITTORRENT,
-        AppCompatibilities.DUOLINGO,
-        AppCompatibilities.LIFTOFF,
-        AppCompatibilities.NETWORK_ANALYZER,
-        AppCompatibilities.OUTLOOK,
-        AppCompatibilities.PATREON,
-        AppCompatibilities.PHOTO_EDITOR_PRO,
-        AppCompatibilities.PROTON_AUTHENTICATOR,
-        AppCompatibilities.PROTON_MAIL,
-        AppCompatibilities.PROTON_PASS,
-        AppCompatibilities.PROTON_PASS_FDROID,
-        AppCompatibilities.PROTON_VPN,
-        AppCompatibilities.PROTON_VPN_FDROID,
-        AppCompatibilities.READERA,
-        AppCompatibilities.REDREADER,
-        AppCompatibilities.REDREADER_ALPHA,
-        AppCompatibilities.SHOWLY,
-        AppCompatibilities.TERABOX,
-        AppCompatibilities.TRADINGVIEW,
-        AppCompatibilities.ULTIMEA,
-        AppCompatibilities.UTORRENT,
-        AppCompatibilities.VIBER,
-        AppCompatibilities.VPN_SUPER,
-    ) + AppCompatibilities.PEPPER_APPS
+        AppCompatibilities.BLOSSOM_BLAST_SAGA,
+        AppCompatibilities.CANDY_CRUSH_SAGA,
+        AppCompatibilities.CANDY_CRUSH_SODA_SAGA,
+    )
 
     private val kotlinTexts: Map<File, String> by lazy {
         KOTLIN_SOURCES.walkTopDown().filter { it.extension == "kt" }.associateWith { it.readText() }

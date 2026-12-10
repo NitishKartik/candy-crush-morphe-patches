@@ -50,6 +50,7 @@ constexpr jint UNLOCK_SLOTS = 1;
 constexpr jint ADD_MOVES = 2;
 constexpr int EXTRA_MOVES = 5;
 std::atomic<uintptr_t> activeBase{0};
+std::atomic<int> activeExtraMoves{EXTRA_MOVES};
 
 struct UnlockGetter {
     uintptr_t vtable;
@@ -210,19 +211,20 @@ int moveLimit(void *state) {
     const GameProfile *profile = activeProfile.load();
     if (profile == nullptr) return 0;
     const int limit = reinterpret_cast<int (*)(void *)>(base + profile->moveLimitGetter)(state);
+    const int extraMoves = activeExtraMoves.load();
     if (caller == base + profile->trackerMoveLimitReturn && limit > 0
-            && limit <= std::numeric_limits<int>::max() - EXTRA_MOVES) {
-        reinterpret_cast<void (*)(void *, int)>(base + profile->moveLimitSetter)(state, limit + EXTRA_MOVES);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Extra moves added, amount=%d", EXTRA_MOVES);
+            && limit <= std::numeric_limits<int>::max() - extraMoves) {
+        reinterpret_cast<void (*)(void *, int)>(base + profile->moveLimitSetter)(state, limit + extraMoves);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Extra moves added, amount=%d", extraMoves);
     }
     return limit;
 }
 
 Redirects redirects;
 
-jint activate(jint features) {
+jint activate(jint features, jint extraMoves) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES)) != 0) return -1;
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES)) != 0 || extraMoves <= 0) return -1;
     void *handle = dlopen(GAME_LIBRARY, RTLD_NOW | RTLD_NOLOAD);
     if (handle == nullptr) return 0;
     std::unique_ptr<void, decltype(&dlclose)> library(handle, &dlclose);
@@ -315,6 +317,7 @@ jint activate(jint features) {
     }
     activeBase.store(base);
     activeProfile.store(profile);
+    activeExtraMoves.store(extraMoves);
     const int result = redirects.install();
     if (result != 1) return result;
     if ((features & UNLOCK_SLOTS) != 0) {
@@ -322,7 +325,7 @@ jint activate(jint features) {
                 "Booster slots unlocked, count=%zu", profile->unlockGetterCount);
     }
     if ((features & ADD_MOVES) != 0) {
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Extra moves enabled, amount=%d", EXTRA_MOVES);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Extra moves enabled, amount=%d", extraMoves);
     }
     return 1;
 }
@@ -331,5 +334,13 @@ jint activate(jint features) {
 
 extern "C" JNIEXPORT jint JNICALL
 Java_app_hxreborn_extension_candycrushsaga_modifiers_GameModifiers_activate(JNIEnv *, jclass, jint features) {
-    return activate(features);
+    return activate(features, EXTRA_MOVES);
 }
+
+#if !CANDY_CRUSH_SODA
+extern "C" JNIEXPORT jint JNICALL
+Java_app_hxreborn_extension_candycrushsaga_modifiers_GameModifiers_activateWithExtraMoves(
+        JNIEnv *, jclass, jint features, jint extraMoves) {
+    return activate(features, extraMoves);
+}
+#endif
