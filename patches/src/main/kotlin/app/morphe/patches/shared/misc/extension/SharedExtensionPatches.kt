@@ -30,10 +30,6 @@ internal val sharedUnlockPremiumExtensionPatch = patch {
     extendWith("extensions/hxreborn/shared-unlock-premium.mpe")
 }
 
-internal val sharedGmsSignInExtensionPatch = patch {
-    extendWith("extensions/hxreborn/shared-gms-sign-in.mpe")
-}
-
 internal val sharedInstalledCertificateExtensionPatch = patch {
     extendWith("extensions/hxreborn/shared-installed-certificate.mpe")
 }
