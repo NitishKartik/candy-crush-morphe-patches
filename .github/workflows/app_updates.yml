@@ -1,13 +1,14 @@
 name: App updates
 
 on:
+  # Manual only. This fork keeps Issues disabled and has no dev branch, so the
+  # upstream issue sync and draft bump PRs are not run and the weekly schedule
+  # is intentionally removed; the check reports to the run summary and artifact.
   workflow_dispatch:
     inputs:
       only:
         description: Comma-separated package names, empty for every app
         required: false
-  schedule:
-    - cron: "17 4 * * 0"
 
 permissions: {}
 
@@ -34,7 +35,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      issues: write
     services:
       flaresolverr:
         image: ghcr.io/flaresolverr/flaresolverr:latest
@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir -p ~/.cache/app-updates
           python .github/scripts/app_updates.py --out app-updates \
-            --cli tools/*-all.jar --mpp tools/*.mpp --issues ${ONLY:+--only "$ONLY"}
+            --cli tools/*-all.jar --mpp tools/*.mpp ${ONLY:+--only "$ONLY"}
 
       - name: Summary
         if: always()
@@ -95,27 +95,3 @@ jobs:
         with:
           name: app-updates
           path: app-updates
-
-  bump-prs:
-    name: Open draft bump PRs
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      issues: read
-      pull-requests: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Download report
-        uses: actions/download-artifact@v8
-        with:
-          name: app-updates
-          path: app-updates
-
-      - name: Open draft bump PRs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/bump_prs.py app-updates/app-updates.json
