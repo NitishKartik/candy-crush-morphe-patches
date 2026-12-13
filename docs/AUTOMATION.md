@@ -32,9 +32,9 @@ build, test or release the bundle.
 | Workflow | Purpose | Notes |
 |---|---|---|
 | `labels.yml` | Applies labels from `.github/labels.json` and triages issues. | Tolerates the missing `app-requests` discussion category. |
-| `issue_triage.yml` | Previews and triages app-request issues and discussions. | Assumes upstream discussion categories; inert when they are absent. |
+| `issue_triage.yml` | Previews and triages app-request issues and discussions. | Manual-only: it assumes the upstream `app-requests` discussion category, and Issues/Discussions are disabled here. |
 | `issue_review.yml`, `issue_comments.yml` | Automated replies and issue review. | Inert without matching issues. |
-| `stale.yml` | Closes stale issues and discussions. | Optional. |
+| `stale.yml` | Closes stale issues and discussions. | Manual-only: the sweep needs the upstream discussion categories, and Issues/Discussions are disabled here. |
 | `open_pull_request.yml` | Opens a PR when `dev` is pushed. | Never runs: this fork has no `dev` branch. |
 | `app_updates.yml` | Manual upstream version check (**no schedule**). | Run it from Actions when you want to see whether Saga, Soda or Blossom has a newer version. Reports to the run summary and artifact; it does not open issues or PRs because this fork has Issues disabled and no `dev` branch. |
 | `.releaserc`, `package.json` | semantic-release setup. | Unused. Releases use `release.yml` instead. |
@@ -53,8 +53,9 @@ The workflow already passes `secrets.GITHUB_TOKEN`.
 
 ## Scheduled jobs
 
-Only `stale.yml`, `issue_triage.yml` and `labels.yml` have schedules. None of them can publish a
-release. A missed or failed scheduled run never affects a release.
+Only `labels.yml` has a schedule. It cannot publish a release, and a missed or failed scheduled run
+never affects a release.
 
-`app_updates.yml` is manual-only on purpose: the upstream issue sync needs GitHub Issues (disabled in
-this fork) and the draft bump PRs need a `dev` branch (this fork only has `main`).
+`app_updates.yml`, `issue_triage.yml` and `stale.yml` are manual-only on purpose: their upstream
+automation needs GitHub Issues/Discussions (disabled in this fork) and the `app-requests` discussion
+category or a `dev` branch (neither exists here). Their manual runs are still available for reference.

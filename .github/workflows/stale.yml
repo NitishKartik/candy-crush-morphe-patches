@@ -1,9 +1,8 @@
 name: Close stale issues and lock closed ones
 
 on:
-  schedule:
-    - cron: "0 6 * * *"
-    - cron: "0 * * * *"
+  # Manual only. This fork has Issues and Discussions disabled, and the upstream
+  # sweep assumes the `app-requests` discussion category, so no schedule.
   workflow_dispatch:
     inputs:
       dry-run:

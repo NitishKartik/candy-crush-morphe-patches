@@ -5,8 +5,8 @@ on:
     types: [opened, edited]
   discussion:
     types: [created, edited]
-  schedule:
-    - cron: "30 6 * * *"
+  # No schedule: Issues and Discussions are disabled in this fork, and the
+  # app-request sweep needs the upstream `app-requests` discussion category.
   workflow_dispatch:
     inputs:
       issue-number:
