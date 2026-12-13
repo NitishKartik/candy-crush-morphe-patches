@@ -34,6 +34,8 @@ The maintainer chose to disable the weekly schedule rather than enable Issues or
   - `.github/workflows/issue_triage.yml` — removed the daily `schedule` trigger; issue/discussion
     events and manual dispatch remain
   - `docs/AUTOMATION.md` — documents the manual-only workflows and why
+  - GitHub Actions setting — disabled the orphaned `Verify candy build` workflow (its
+    `.github/workflows/verify-candy.yml` is no longer on `main`)
   - `reports/2026-12-14-fix-app-updates-failure-emails.md` — this report
 - Behaviour changes:
   - No more scheduled `App updates`, stale sweep or triage runs, and no more failure emails from them.
@@ -61,6 +63,13 @@ gh api repos/NitishKartik/candy-crush-morphe-patches -q '{issues: .has_issues, d
 
 A manual `App updates` dispatch of the fixed workflow passed in 3m57s (run `49152587922`) and found
 Soda `1.333.1`, Saga `1.342.2.4` and Blossom `100.236.1.0`, with `3 apps, 0 with no source answering`.
+
+A full audit of the Actions workflows confirmed that after the changes only `labels.yml` keeps a
+schedule; it runs daily and succeeds. `Verify candy build` was disabled because its workflow file is
+gone from `main`, and the remaining workflows are event-driven on Issues/Discussions (which stay
+inert while those features are off) or are the manual `Build`/`Release` entries.
+
+Build run `49153279764` for the workflow commit passed.
 
 - [x] Build workflow passed (workflow-only change, run green)
 - [ ] Release dry run passed
