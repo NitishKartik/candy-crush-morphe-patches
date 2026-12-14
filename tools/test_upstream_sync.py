@@ -168,5 +168,48 @@ class GuardTests(unittest.TestCase):
             self.assertIn("missing.kt", str(ctx.exception))
 
 
+class CompatTests(unittest.TestCase):
+    def test_replace_compat_only_touches_the_named_blocks(self):
+        upstream = COMPAT.replace("1.341.2.1", "1.342.2.4").replace("1.331.3", "1.333.1")
+        result = us.replace_compat_blocks(COMPAT, upstream, ["com.king.candycrushsaga"])
+        self.assertIn('AppTarget(version = "1.342.2.4"', result)
+        self.assertIn('AppTarget(version = "1.331.3"', result)  # soda untouched
+        self.assertIn('packageName = "com.acalendar"', result)
+        self.assertIn('AppTarget(version = "1.0"', result)
+
+    def test_replace_compat_stops_when_a_block_is_missing(self):
+        with self.assertRaises(SystemExit):
+            us.replace_compat_blocks(COMPAT, COMPAT, ["com.example.missing"])
+
+    def test_audit_options_reports_a_removed_option(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            config = us.load_json(Path("tools/upstream_sync.json"))
+            for rel in config["custom_options"]:
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text("// changed\n", encoding="utf-8")
+            problems = us.audit_options(repo, config)
+            self.assertEqual(len(problems), 3)
+
+    def test_audit_options_accepts_the_real_files(self):
+        config = us.load_json(Path("tools/upstream_sync.json"))
+        self.assertEqual(us.audit_options(Path("."), config), [])
+
+    def test_write_notes_includes_version_and_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes.md"
+            us.write_notes(
+                path,
+                version="1.104.0-candy-crush.1",
+                target_tag="v1.104.0",
+                changed=["patches/x.kt"],
+                new_versions={"com.king.candycrushsaga": ["1.342.2.4"]},
+            )
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("1.104.0-candy-crush.1", text)
+            self.assertIn("v1.104.0", text)
+            self.assertIn("morphe.software", text)
+
+
 if __name__ == "__main__":
     unittest.main()

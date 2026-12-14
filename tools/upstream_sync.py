@@ -130,6 +130,95 @@ def assert_baseline(repo: Path, baseline: list[str]) -> None:
         )
 
 
+COMPAT_START = re.compile(r"^    val [A-Z0-9_]+ = Compatibility\($")
+
+
+def _compat_blocks(text: str) -> list[dict]:
+    lines = text.splitlines(keepends=True)
+    blocks: list[dict] = []
+    index = 0
+    while index < len(lines):
+        if COMPAT_START.match(lines[index]):
+            end = index + 1
+            while end < len(lines) and lines[end].rstrip("\n") != "    )":
+                end += 1
+            if end >= len(lines):
+                break
+            block = "".join(lines[index : end + 1])
+            package = PACKAGE_NAME.search(block)
+            if package:
+                blocks.append(
+                    {
+                        "package": package.group(1),
+                        "start": index,
+                        "end": end,
+                        "text": block,
+                    }
+                )
+            index = end + 1
+        else:
+            index += 1
+    return blocks
+
+
+def replace_compat_blocks(local: str, upstream: str, packages: list[str]) -> str:
+    """Replace only the named packages' Compatibility blocks, leaving all others."""
+    upstream_blocks = {b["package"]: b["text"] for b in _compat_blocks(upstream)}
+    local_blocks = {b["package"]: b for b in _compat_blocks(local)}
+    for package in packages:
+        if package not in local_blocks:
+            raise SystemExit(f"local compat is missing block {package}")
+        if package not in upstream_blocks:
+            raise SystemExit(f"upstream compat is missing block {package}")
+    lines = local.splitlines(keepends=True)
+    for package in packages:
+        block = local_blocks[package]
+        lines[block["start"] : block["end"] + 1] = [upstream_blocks[package]]
+    return "".join(lines)
+
+
+def audit_options(repo: Path, config: dict) -> list[str]:
+    problems: list[str] = []
+    for rel, snippets in config.get("custom_options", {}).items():
+        path = Path(repo) / rel
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        missing = [snippet for snippet in snippets if snippet not in text]
+        if missing:
+            problems.append(f"{rel}: missing " + ", ".join(missing))
+    return problems
+
+
+def write_notes(
+    path: Path,
+    version: str,
+    target_tag: str,
+    changed: list[str],
+    new_versions: dict[str, list[str]],
+    repo: str = "NitishKartik/candy-crush-morphe-patches",
+) -> None:
+    lines = [
+        f"[**Add to Morphe**](https://morphe.software/add-source?github={repo}"
+        "&app=com.king.candycrushsaga&name=Candy%20Crush%20Custom)",
+        "",
+        f"Automatic sync to upstream `{target_tag}`. Bundle `{version}`.",
+        "",
+        "Candy Crush Saga, Candy Crush Soda Saga and Blossom Blast Saga only.",
+    ]
+    if new_versions:
+        lines += ["", "**New supported game builds:**"]
+        for package, versions in sorted(new_versions.items()):
+            lines.append(f"- `{package}`: " + ", ".join(f"`{v}`" for v in versions))
+    if changed:
+        lines += ["", f"**Upstream files synced ({len(changed)}):**"]
+        lines += [f"- `{rel}`" for rel in changed]
+    lines += [
+        "",
+        "The booster quantity, unlimited-lives hours and extra-moves options are preserved.",
+        "",
+    ]
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
