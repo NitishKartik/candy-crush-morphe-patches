@@ -48,14 +48,16 @@ instead of the retry wrapper that ships with the fork. Nothing was wrong with th
 - Root cause evidence, run `49267192137` (original and rerun):
   `Received status code 429 from server: Too Many Requests` on
   `https://repo.maven.apache.org/maven2/...` and seven `MavenArtifactFetcher` class failures.
-- Build workflow run `49270739937` on `a23c513f` — see the Actions tab; this report was committed
-  after it started so the next push re-runs it with the report present.
+- Build workflow run `49270739937` on `a23c513f` — **success**: `Set up Gradle`, `Cache Robolectric
+  runtime jars`, `Check CI wiring`, `Test and build` and `Verify the bundle` all green, and the cache
+  saved in the post steps.
+- The follow-up docs commit `1992afd95` created **no** Build run, which proves `paths-ignore` works.
 
-- [x] Build workflow passed (tracked on `a23c513f` and the follow-up docs commit)
+- [x] Build workflow passed (`49270739937`)
 - [ ] Release dry run passed — not needed, no release code changed
 - [ ] Device test on <game> <version> — not needed, the bundle is unchanged
-- [x] Not tested, reason: the 429 itself is external and intermittent; the guard test plus a green
-      run with the new wiring is the available proof.
+- [x] Not tested, reason: an actual 429 cannot be forced from here; the retry path is covered by the
+      guard test and a green run with the new wiring.
 
 ## Breaking changes / migration
 
