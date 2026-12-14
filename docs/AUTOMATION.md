@@ -54,22 +54,31 @@ Authorization: Bearer <fine-grained PAT>
 Accept: application/vnd.github+json
 Content-Type: application/json
 
-{"ref":"main","inputs":{"dry_run":"false"}}
+{"ref":"main","inputs":{"dry_run":false}}
 ```
 
 Token requirements:
 
-- fine-grained, scoped to `NitishKartik/candy-crush-morphe-patches` only;
-- permission **Actions: write**;
-- an expiry (for example 90 days) that you rotate in cron-job.org;
+- fine-grained, scoped to `NitishKartik/candy-crush-morphe-patches` only, with **Actions: write**;
+  a classic PAT with `repo` also works;
+- an expiry that you rotate in cron-job.org (fine-grained: 90 days; classic: set one);
 - stored only in cron-job.org, never in the repository.
 
-cron-job.org setup:
+The live job (created 2026-12-14 through the cron-job.org API):
 
-1. Create a job with the URL above.
-2. Method `POST`, add the three headers with the PAT, and the JSON body above.
-3. Schedule every 7 days (for example Monday 04:00 UTC).
-4. Run it once manually and read the Actions run before trusting the schedule.
+| Field | Value |
+|---|---|
+| Title | `Morphe Candy Patches - Weekly Upstream Sync` |
+| cron-job.org job id | `9076226` (folder `NitishKartik`) |
+| Method / body | `POST`, JSON body above |
+| Headers | `Authorization: Bearer <PAT>`, `Accept: application/vnd.github+json`, `Content-Type: application/json` |
+| Schedule | every Sunday at 03:20 `Asia/Kolkata` (`wdays: [0]`, `hours: [3]`, `minutes: [20]`) |
+| Timeout | 30 s (only the dispatch call; the build runs on GitHub, up to 120 min) |
+| Notifications | cron-job.org e-mail on failure |
+
+To change the schedule, edit job `9076226` in <https://console.cron-job.org/jobs>; the body and
+headers stay as they are. To rotate the PAT, replace only the `Authorization` header value. After
+any change, use the job's test run and check that a new Upstream sync run appears under Actions.
 
 The workflow uses the automatic `GITHUB_TOKEN` for git, building and releasing; the PAT is only
 needed to start the run from outside GitHub. It mirrors Candy Crush changes, stops on conflicts,

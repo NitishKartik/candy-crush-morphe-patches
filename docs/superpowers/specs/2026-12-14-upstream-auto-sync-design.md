@@ -1,7 +1,7 @@
 # Upstream auto-sync bot — design
 
 - **Date:** 2026-12-14
-- **Status:** implemented; see implementation revisions below
+- **Status:** deployed and verified on 2026-12-14; see implementation revisions below
 - **Owner:** NitishKartik
 - **Related:** `docs/UPSTREAM.md`, `docs/RELEASING.md`, `.github/workflows/release.yml`,
   `.github/scripts/app_updates.py`
@@ -266,6 +266,21 @@ by the tests in `tools/test_upstream_sync.py`.
 - The release/retry path is covered by unit tests plus a dry run; a branch dispatch is not used
   because `release.yml` intentionally only publishes from `main`.
 - The first live cron run is watched and its report read.
+
+**Status 2026-12-14:** the dry run (`49239859964`) and the first live sync (`49241055374`) both
+passed on `main`. The live run published `v1.104.0-candy-crush.1`, updated `patches-bundle.json`,
+and advanced `base_tag` to `v1.104.0`; the next `check` answers "nothing". The cron-job.org timer
+(job `9076226`, Sunday 03:20 IST) exists and its dispatch was proven with the real token. The
+remaining gap is APK sourcing for the exact-target check: without a Google Play login, apkeep falls
+back to mirrors that often lack the declared builds, so the check warns instead of patching. See
+`reports/2026-12-14-upstream-sync-dry-run-and-cron-setup.md`.
+
+## Open follow-ups
+
+- Add a Google Play `email` + AAS token so `apkeep` can fetch the declared builds and the
+  exact-target check actually patches them.
+- Replace the shared classic `repo` PAT used by the cron job with a dedicated fine-grained PAT
+  (`Actions: write`, 90-day expiry) when one exists; only the `Authorization` header changes.
 
 ## Decisions left to the builder
 
