@@ -412,9 +412,12 @@ def run_apply(
         for path in candy_changed
         if path != COMPAT_PATH and path not in set(fork_owned)
     ]
-    apply_paths += [
-        path for path in config.get("build_files", []) if path in set(all_changed)
-    ]
+    changed_set = set(all_changed)
+    for path in config.get("build_files", []):
+        if path in changed_set or any(
+            item.startswith(path + "/") for item in all_changed
+        ):
+            apply_paths.append(path)
     if apply_paths:
         apply_patch(repo, base, target, apply_paths)
 

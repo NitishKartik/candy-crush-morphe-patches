@@ -290,6 +290,8 @@ def make_cli_repo(tmp: str) -> Path:
     us.git(repo, "config", "user.name", "T")
     (repo / "app").mkdir()
     (repo / "app" / "safe.kt").write_text("base\n")
+    (repo / "spotless").mkdir()
+    (repo / "spotless" / "base.txt").write_text("base\n")
     compat = repo / us.COMPAT_PATH
     compat.parent.mkdir(parents=True)
     compat.write_text(COMPAT, encoding="utf-8")
@@ -298,6 +300,7 @@ def make_cli_repo(tmp: str) -> Path:
     us.git(repo, "tag", "v1.0.0")
 
     (repo / "app" / "safe.kt").write_text("upstream\n")
+    (repo / "spotless" / "extra.txt").write_text("upstream\n")
     compat.write_text(COMPAT.replace("1.341.2.1", "1.342.0.1"), encoding="utf-8")
     us.git(repo, "add", ".")
     us.git(repo, "commit", "-qm", "upstream")
@@ -368,6 +371,14 @@ class CliTests(unittest.TestCase):
             self.assertTrue((repo / us.NOTES_PATH).is_file())
             self.assertIn("version = 1.1.0-candy-crush.1",
                           (repo / "gradle.properties").read_text())
+
+    def test_run_apply_includes_a_build_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            config = {**CLI_CONFIG, "build_files": ["spotless"]}
+            state = us.load_json(repo / us.STATE_PATH)
+            us.run_apply(repo, config, state, "v1.1.0", "1.1.0-candy-crush.1")
+            self.assertTrue((repo / "spotless" / "extra.txt").is_file())
 
     def test_run_finalize_advances_base_and_clears_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
