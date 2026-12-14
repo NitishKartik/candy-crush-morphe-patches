@@ -101,6 +101,7 @@ jobs:
       - name: Run unit tests
         if: steps.plan.outputs.changed == 'true'
         run: |
+          python3 -m pip install --quiet requests google-play-scraper
           python3 tools/test_upstream_sync.py
           python3 .github/scripts/test_app_updates.py
 
