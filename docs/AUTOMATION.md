@@ -9,6 +9,7 @@ upstream; they are safe to ignore or delete.
 |---|---|---|---|
 | **Build** | `.github/workflows/build_pull_request.yml` | push or PR to `main`, or manual | Runs the tests, builds the `.mpp`, verifies its version, uploads the bundle as an artifact. |
 | **Release** | `.github/workflows/release.yml` | manual only | Runs the same build, regenerates metadata, writes the automatic work report, commits everything to `main`, and publishes the GitHub release. |
+| **Upstream sync** | `.github/workflows/upstream_sync.yml` | external cron (7 days), or manual | Mirrors Candy Crush changes from upstream, verifies them, pushes to `main`, and calls **Release**. Stops on conflicts. |
 
 Both build on GitHub's runners, so a phone or a machine without an Android SDK can still produce a
 release. Start them from the Actions tab or with the scripts below.
@@ -42,6 +43,38 @@ build, test or release the bundle.
 If you want a minimal copy, keep only `build_pull_request.yml`, `release.yml`, `tools/`, `legacy/`
 and `docs/`.
 
+## Automated upstream sync
+
+`.github/workflows/upstream_sync.yml` is dispatch-only. An external cron calls it every 7 days.
+This lets the phone or a machine without the Android SDK keep the fork in step with upstream.
+
+```http
+POST https://api.github.com/repos/NitishKartik/candy-crush-morphe-patches/actions/workflows/upstream_sync.yml/dispatches
+Authorization: Bearer <fine-grained PAT>
+Accept: application/vnd.github+json
+Content-Type: application/json
+
+{"ref":"main","inputs":{"dry_run":"false"}}
+```
+
+Token requirements:
+
+- fine-grained, scoped to `NitishKartik/candy-crush-morphe-patches` only;
+- permission **Actions: write**;
+- an expiry (for example 90 days) that you rotate in cron-job.org;
+- stored only in cron-job.org, never in the repository.
+
+cron-job.org setup:
+
+1. Create a job with the URL above.
+2. Method `POST`, add the three headers with the PAT, and the JSON body above.
+3. Schedule every 7 days (for example Monday 04:00 UTC).
+4. Run it once manually and read the Actions run before trusting the schedule.
+
+The workflow uses the automatic `GITHUB_TOKEN` for git, building and releasing; the PAT is only
+needed to start the run from outside GitHub. It mirrors Candy Crush changes, stops on conflicts,
+and publishes through `release.yml`. See [UPSTREAM.md](UPSTREAM.md) for the exact rules.
+
 ## Secrets and permissions
 
 `GITHUB_TOKEN` is provided automatically. The **Release** workflow needs `contents: write`, which is
@@ -53,8 +86,12 @@ The workflow already passes `secrets.GITHUB_TOKEN`.
 
 ## Scheduled jobs
 
-Only `labels.yml` has a schedule. It cannot publish a release, and a missed or failed scheduled run
-never affects a release.
+Only `labels.yml` has an in-repository schedule. It cannot publish a release, and a missed or failed
+scheduled run never affects a release.
+
+The upstream sync is scheduled **outside** GitHub by cron-job.org (see above). It is the only job
+that can push to `main` or publish a release without a person; it still runs every gate before it
+does.
 
 `app_updates.yml`, `issue_triage.yml` and `stale.yml` are manual-only on purpose: their upstream
 automation needs GitHub Issues/Discussions (disabled in this fork) and the `app-requests` discussion

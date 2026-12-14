@@ -40,6 +40,45 @@ git fetch upstream --tags
 8. Release with `python3 tools/release.py <version>`.
 9. Update the supported versions in `README.md`.
 
+## Automatic sync
+
+`.github/workflows/upstream_sync.yml` runs the checklist above automatically for Candy Crush
+changes. It is dispatch-only; `cron-job.org` calls it every 7 days (see
+[AUTOMATION.md](AUTOMATION.md)).
+
+What it does:
+
+1. Reads `.github/upstream-sync.json` (the last upstream tag it synced).
+2. Finds the newest stable upstream tag (`vX.Y.Z`; `-dev` tags are ignored) and diffs
+   `base_tag..tag` for the Candy allowlist in `tools/upstream_sync.json`.
+3. Stops with "manual merge required" when upstream touched either:
+   - a fork-owned file: the three custom option patches, the extension Java, `modifiers.cpp`, or
+     the checked-in `.so` files, or
+   - a shared helper that Candy imports: analytics, androidauto, manifest, smali,
+     `Availability.kt` or `BinaryFiles.kt`.
+4. Applies the Candy diff and the build files with `git apply --3way`; a conflict is a stop.
+5. Replaces only the three Candy `Compatibility` blocks in `AppCompatibilities.kt`.
+6. Audits the three `intOption`s (quantity `1000`, hours `24`, moves `5`).
+7. Runs the tests, builds the bundle, and patch-checks the exact game builds upstream declares.
+8. Commits, publishes through `release.yml`, then advances `base_tag` in a `finalize` job.
+
+If a release fails, the pending version and notes stay on `main`, and the next run retries the
+same version (up to three attempts) instead of skipping ahead. The manual checklist above remains
+the fallback.
+
+State files:
+
+- `.github/upstream-sync.json` — `base_tag`, `pending_version`, `target_tag`, `attempts`.
+- `.github/upstream-sync-notes.md` — release notes for a pending release.
+
+Run it by hand with:
+
+```bash
+gh workflow run upstream_sync.yml -f dry_run=false
+```
+
+`dry_run=true` runs the check, apply, tests and build, then stops without pushing or releasing.
+
 ## Known upstream differences
 
 - Upstream has a `dev` branch and semantic-release. This fork has only `main` and releases through

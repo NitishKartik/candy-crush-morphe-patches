@@ -29,6 +29,9 @@ Use the original ARM64 split APKs for Candy Crush Saga **1.340.0.1** or **1.341.
 
 This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-patches).
 
+Upstream Candy Crush changes are mirrored and released automatically every week; see
+[docs/UPSTREAM.md](docs/UPSTREAM.md).
+
 ## Patches list
 
 <!-- PATCHES_START -->

@@ -35,6 +35,14 @@ Bundles are published as `.mpp` files and consumed by Morphe Manager from
    files changed and the verification you ran, and commit it with the change. Never rewrite old
    reports.
 
+## Upstream sync
+
+`.github/workflows/upstream_sync.yml` (started by cron-job.org every 7 days) mirrors Candy Crush
+changes from upstream and releases automatically. It refuses to merge fork-owned files or the
+shared helpers Candy imports, and it never publishes when tests, the build or the exact-target patch
+check fail. Read [docs/UPSTREAM.md](docs/UPSTREAM.md) before changing the custom option patches or
+the extension files, because those are guarded.
+
 ## Layout
 
 ```
