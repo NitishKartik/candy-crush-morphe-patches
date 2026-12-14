@@ -211,5 +211,58 @@ class CompatTests(unittest.TestCase):
             self.assertIn("morphe.software", text)
 
 
+class StateTests(unittest.TestCase):
+    def test_nothing_when_no_candy_change(self):
+        state = {"base_tag": "v1.101.0", "pending_version": None, "attempts": 0}
+        result = us.plan(state, "1.101.0-candy-crush.1", "v1.104.0", {}, [])
+        self.assertEqual(result["action"], "nothing")
+
+    def test_sync_when_new_versions_exist(self):
+        state = {"base_tag": "v1.101.0", "pending_version": None, "attempts": 0}
+        result = us.plan(state, "1.101.0-candy-crush.1", "v1.104.0",
+                         {"com.king.candycrushsaga": ["1.342.0.1"]}, [])
+        self.assertEqual(result["action"], "sync")
+
+    def test_sync_when_only_candy_code_changed(self):
+        state = {"base_tag": "v1.101.0", "pending_version": None, "attempts": 0}
+        result = us.plan(state, "1.101.0-candy-crush.1", "v1.104.0", [],
+                         ["patches/src/main/kotlin/app/morphe/patches/candycrushsaga/ads/HideAdsPatch.kt"])
+        self.assertEqual(result["action"], "sync")
+
+    def test_retry_beats_sync_while_pending(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 1}
+        result = us.plan(state, "1.101.0-candy-crush.1", "v1.105.0", {}, [])
+        self.assertEqual(result["action"], "retry")
+        self.assertEqual(result["version"], "1.104.0-candy-crush.1")
+
+    def test_blocked_after_three_attempts(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 3}
+        self.assertEqual(us.plan(state, "1.101.0-candy-crush.1", "v1.105.0", {}, [])["action"], "blocked")
+
+    def test_manual_newer_release_clears_pending(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 1}
+        result = us.plan(state, "1.104.0-candy-crush.2", "v1.104.0", {}, [])
+        self.assertEqual(result["action"], "nothing")
+
+    def test_state_after_sync_records_pending(self):
+        state = {"base_tag": "v1.101.0", "pending_version": None, "target_tag": None, "attempts": 0}
+        updated = us.state_after_sync(state, "v1.104.0", "1.104.0-candy-crush.1")
+        self.assertEqual(updated["pending_version"], "1.104.0-candy-crush.1")
+        self.assertEqual(updated["target_tag"], "v1.104.0")
+        self.assertEqual(updated["base_tag"], "v1.101.0")
+
+    def test_state_after_success_advances_base(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1",
+                 "target_tag": "v1.104.0", "attempts": 0}
+        updated = us.state_after_success(state)
+        self.assertEqual(updated["base_tag"], "v1.104.0")
+        self.assertIsNone(updated["pending_version"])
+        self.assertIsNone(updated["target_tag"])
+
+    def test_state_after_attempt_increments(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 1}
+        self.assertEqual(us.state_after_attempt(state)["attempts"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

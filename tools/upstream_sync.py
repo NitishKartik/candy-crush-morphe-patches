@@ -84,8 +84,13 @@ def git(repo: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
-def changed_paths(repo: Path, base: str, target: str, paths: list[str]) -> list[str]:
-    out = git(repo, "diff", "--name-only", base, target, "--", *paths)
+def changed_paths(
+    repo: Path, base: str, target: str, paths: list[str] | None
+) -> list[str]:
+    args = ["diff", "--name-only", base, target]
+    if paths is not None:
+        args += ["--", *paths]
+    out = git(repo, *args)
     return [line for line in out.splitlines() if line]
 
 
@@ -186,6 +191,60 @@ def audit_options(repo: Path, config: dict) -> list[str]:
         if missing:
             problems.append(f"{rel}: missing " + ", ".join(missing))
     return problems
+
+
+def release_key(version: str) -> tuple[tuple[int, ...], int]:
+    match = re.match(r"^(\d+(?:\.\d+)*)-candy-crush\.(\d+)$", version)
+    if not match:
+        return (version_key(version), 0)
+    return (version_key(match.group(1)), int(match.group(2)))
+
+
+def plan(
+    state: dict,
+    published_version: str,
+    latest_tag: str,
+    new_versions: dict[str, list[str]],
+    changed_paths: list[str],
+) -> dict:
+    pending = state.get("pending_version")
+    if pending:
+        if release_key(published_version) >= release_key(pending):
+            return {"action": "nothing", "version": None,
+                    "reason": f"{pending} is already published"}
+        if int(state.get("attempts", 0)) >= 3:
+            return {"action": "blocked", "version": pending,
+                    "reason": f"{pending} failed 3 releases; manual release required"}
+        return {"action": "retry", "version": pending,
+                "reason": f"releasing pending {pending}"}
+    if new_versions or changed_paths:
+        return {"action": "sync", "version": None,
+                "reason": f"candy changes between {state.get('base_tag')} and {latest_tag}"}
+    return {"action": "nothing", "version": None,
+            "reason": "no Candy Crush changes upstream"}
+
+
+def state_after_sync(state: dict, target_tag: str, version: str) -> dict:
+    return {
+        **state,
+        "pending_version": version,
+        "target_tag": target_tag,
+        "attempts": 0,
+    }
+
+
+def state_after_success(state: dict) -> dict:
+    return {
+        **state,
+        "base_tag": state.get("target_tag") or state.get("base_tag"),
+        "pending_version": None,
+        "target_tag": None,
+        "attempts": 0,
+    }
+
+
+def state_after_attempt(state: dict, max_attempts: int = 3) -> dict:
+    return {**state, "attempts": min(int(state.get("attempts", 0)) + 1, max_attempts)}
 
 
 def write_notes(
