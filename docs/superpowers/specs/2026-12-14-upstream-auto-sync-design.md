@@ -1,7 +1,7 @@
 # Upstream auto-sync bot — design
 
 - **Date:** 2026-12-14
-- **Status:** proposed, not implemented
+- **Status:** implemented; see implementation revisions below
 - **Owner:** NitishKartik
 - **Related:** `docs/UPSTREAM.md`, `docs/RELEASING.md`, `.github/workflows/release.yml`,
   `.github/scripts/app_updates.py`
@@ -222,6 +222,38 @@ Refactor `.github/workflows/release.yml` to also be callable (`workflow_call`) w
 | `docs/UPSTREAM.md` | document the bot and the manual fallback |
 | `docs/AUTOMATION.md` | document the external trigger and required PAT |
 | `README.md` / `AGENTS.md` | one line pointing to the new automation |
+
+## Implementation revisions
+
+These supersede the matching paragraphs above; they were agreed during implementation and verified
+by the tests in `tools/test_upstream_sync.py`.
+
+1. **Build/dependency files are applied, not a stop.** Upstream bumps
+   `morphe-patcher`, the patches plugin and Spotless in almost every release, so treating every
+   Gradle file as a manual merge makes the bot dead on arrival. `build.gradle.kts`,
+   `patches/build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml` and `spotless/`
+   are applied with `git apply --3way`; the JVM tests and the full build are the gate. Shared
+   helpers Candy imports remain a hard stop (step 9 otherwise stands).
+2. **`AppCompatibilities.kt` is not fork-owned.** The fork deliberately keeps every non-Candy
+   entry frozen at `base_tag`, so after one sync the file always differs from upstream. Only the
+   three Candy blocks are rewritten; the file is excluded from the fork-owned guard or the second
+   sync would block on a file the bot itself maintains.
+3. **A published pending release is cleared.** If `patches-bundle.json` shows a version at or
+   above `pending_version` (a manual release, or a `finalize` that never ran), `check` clears the
+   pending state, advances `base_tag` and continues planning. Without this the bot would answer
+   "nothing" forever.
+4. **`finalize` proves the release exists.** It compares `patches-bundle.json` with the pending
+   version and refuses to advance `base_tag` if the release is missing, so a skipped/failed
+   release cannot silently complete the sync.
+5. **Retries re-run the gates.** A retry executes the tests, build, bundle check and exact-target
+   patch check again before calling Release; only the diff application is skipped. Every path that
+   reaches `main` therefore passed the same gates.
+6. **Binaries are first-class.** Diffs are produced with `git diff --binary`, and all five
+   checked-in `.so` files are in `fork_owned_baseline`, so an upstream rebuild stops for a manual
+   native rebuild instead of corrupting the apply.
+7. **Run artifacts stay out of the repository.** `plan.json`, `targets.json` and the verification
+   report are written under `$RUNNER_TEMP`; the sync commit uses `git add -A` and can no longer
+   capture them.
 
 ## Verification of the bot itself
 

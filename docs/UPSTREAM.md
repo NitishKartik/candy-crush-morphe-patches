@@ -53,18 +53,22 @@ What it does:
    `base_tag..tag` for the Candy allowlist in `tools/upstream_sync.json`.
 3. Stops with "manual merge required" when upstream touched either:
    - a fork-owned file: the three custom option patches, the extension Java, `modifiers.cpp`, or
-     the checked-in `.so` files, or
+     any of the five checked-in `.so` files, or
    - a shared helper that Candy imports: analytics, androidauto, manifest, smali,
      `Availability.kt` or `BinaryFiles.kt`.
-4. Applies the Candy diff and the build files with `git apply --3way`; a conflict is a stop.
-5. Replaces only the three Candy `Compatibility` blocks in `AppCompatibilities.kt`.
+4. Applies the Candy diff (binary-safe) and the build files with `git apply --3way`; a conflict is a
+   stop.
+5. Replaces only the three Candy `Compatibility` blocks in `AppCompatibilities.kt`. The other
+   entries stay frozen, so the file is never treated as fork-owned.
 6. Audits the three `intOption`s (quantity `1000`, hours `24`, moves `5`).
 7. Runs the tests, builds the bundle, and patch-checks the exact game builds upstream declares.
-8. Commits, publishes through `release.yml`, then advances `base_tag` in a `finalize` job.
+8. Commits, publishes through `release.yml`, then advances `base_tag` in a `finalize` job. Finalize
+   only advances when `patches-bundle.json` shows the pending version was actually published.
 
-If a release fails, the pending version and notes stay on `main`, and the next run retries the
-same version (up to three attempts) instead of skipping ahead. The manual checklist above remains
-the fallback.
+If a release fails, the pending version and notes stay on `main`, and the next run re-runs tests,
+build and patch-check for the same version (up to three attempts) instead of skipping ahead. If a
+newer version was published by hand in the meantime, the stale pending state is cleared
+automatically. The manual checklist above remains the fallback.
 
 State files:
 
