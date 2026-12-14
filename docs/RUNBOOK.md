@@ -46,6 +46,20 @@ declared new cannot be fetched or patched. Exact builds that are a few days old 
 from every mirror, and the Play path uses Aurora's anonymous token, so there is no credential to
 add. Treat the report as advisory and rely on the on-device test notes in `reports/`.
 
+## Failure: dependency download (429 or 5xx)
+
+Maven Central throttles the shared IPs GitHub's runners use. The build runs through
+`.github/scripts/run_gradle_tests.sh`, which retries three times with a 30 second gap when it sees
+`MavenArtifactFetcher`, `Received status code 429` or another `5xx`, and Gradle and Robolectric jars
+are cached between runs.
+
+If a run still dies at `Could not GET ... Received status code 429`:
+
+1. Re-run the failed jobs (`gh run rerun <run-id> --failed`); a new runner usually gets a new IP.
+2. If it keeps failing, check <https://status.maven.org> and wait for the throttling to pass.
+3. Nothing in the repository needs changing for this; it is not a patch bug. Markdown-only pushes
+   no longer start a build at all for this reason.
+
 ## Failure: release job (after the sync commit)
 
 `pending_version` is set and `attempts` is 1. The next scheduled run retries all gates and the

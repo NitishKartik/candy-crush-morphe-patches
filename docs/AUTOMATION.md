@@ -7,7 +7,7 @@ upstream; they are safe to ignore or delete.
 
 | Workflow | File | Trigger | What it does |
 |---|---|---|---|
-| **Build** | `.github/workflows/build_pull_request.yml` | push or PR to `main`, or manual | Runs the tests, builds the `.mpp`, verifies its version, uploads the bundle as an artifact. |
+| **Build** | `.github/workflows/build_pull_request.yml` | push or PR to `main`, or manual | Runs the tests, builds the `.mpp`, verifies its version, uploads the bundle as an artifact. Skips Markdown-only pushes and retries transient dependency-download failures. |
 | **Release** | `.github/workflows/release.yml` | manual only | Runs the same build, regenerates metadata, writes the automatic work report, commits everything to `main`, and publishes the GitHub release. |
 | **Upstream sync** | `.github/workflows/upstream_sync.yml` | external cron (7 days), or manual | Mirrors Candy Crush changes from upstream, verifies them, pushes to `main`, and calls **Release**. Stops on conflicts. |
 
