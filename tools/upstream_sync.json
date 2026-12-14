@@ -17,6 +17,27 @@
     "patches/src/main/resources/candycrushsodasaga",
     "patches/src/main/resources/blossomblast"
   ],
+  "shared_guard": {
+    "prefixes": [
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/analytics/",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/androidauto/",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/manifest/",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/smali/",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/Availability.kt",
+      "patches/src/main/kotlin/app/morphe/patches/shared/BinaryFiles.kt"
+    ],
+    "exceptions": [
+      "patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/extension/CandycrushsagaExtensionPatches.kt",
+      "patches/src/main/kotlin/app/morphe/patches/shared/misc/extension/BlossomblastExtensionPatches.kt"
+    ]
+  },
+  "build_files": [
+    "build.gradle.kts",
+    "patches/build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle/libs.versions.toml"
+  ],
   "fork_owned_baseline": [
     "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/boosters/AddBoostersPatch.kt",
     "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/lives/UnlimitedLivesPatch.kt",
