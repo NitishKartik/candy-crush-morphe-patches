@@ -54,12 +54,12 @@ usual ways a small pipeline becomes a liability, especially when the owner is tr
   only): dispatch with it returned `204`, run `49264252862` finished green (plan step success,
   release and finalize correctly skipped), and `tools/setup_cron.py` wrote it into job `9076226`.
   The job reads back enabled, Sunday 03:20 IST, e-mail on failure, `dry_run: false`; the local copy
-  was overwritten and deleted, and no `github_pat_` value exists in the repository.
-- The token was **created without an expiry** (infinite lifetime is allowed for personal
-  fine-grained tokens and cannot be changed later). That is acceptable here because the token only
-  covers one public repo with Actions access, but it is a standing secret: rotate it at least
-  yearly, and revoke it if it is ever unused. `docs/AUTOMATION.md` carries the rotation note and a
-  pre-filled creation link for a 90-day replacement.
+  was overwritten and deleted, and no token value exists in the repository.
+- The first replacement token had no expiry (allowed for personal fine-grained tokens, but it cannot
+  be changed later). It was superseded the same day by `candy-sync-cron-90d` with a **90-day
+  expiry**, which dispatches (`204`), powered run `49266760593` (green), and is the only token in
+  job `9076226` (verified by hash). Rotate it by about **2027-03-14**; the previous token must be
+  deleted in GitHub settings so no unexpiring token remains.
 
 ## Follow-ups
 

@@ -71,15 +71,23 @@ Token requirements:
 - an expiry when you can (fine-grained: 30-90 days), otherwise a rotation date;
 - stored only in cron-job.org, never in the repository.
 
-**Rotation.** The live token was created without an expiry. GitHub permits non-expiring personal
-tokens (organization policies may cap them), and expiration cannot be added after creation — the
-token has to be regenerated. Its blast radius is deliberately small: one public repository with
-Actions access only, so a leak allows starting or cancelling CI runs, not reading private code,
-pushing, or publishing. Treat it as a long-lived secret anyway: rotate at least yearly with
-`tools/setup_cron.py`, revoke it immediately if it is ever unused or exposed, and prefer a
-30-90 day expiry on the replacement. A token with the permission pre-filled can be generated at
-<https://github.com/settings/personal-access-tokens/new?name=candy-sync-cron-90d&expires_in=90&actions=write>
-(choose **Only select repositories**; the old token must be deleted after the rotation).
+**Rotation.** The live token is the dedicated `candy-sync-cron-90d` fine-grained token, created
+2026-12-14 with a 90-day expiry, so replace it by about **2027-03-14** (the exact date is on the
+token's settings page). It is scoped to this one public repository with Actions access only, so a
+leak allows starting or cancelling CI runs, not reading private code, pushing, or publishing.
+
+Rotation steps:
+
+1. Generate a token at
+   <https://github.com/settings/personal-access-tokens/new?name=candy-sync-cron-90d&expires_in=90&actions=write>
+   with **Only select repositories** -> this repo.
+2. `CRONJOB_API_KEY=... GH_DISPATCH_TOKEN=... python3 tools/setup_cron.py` (or edit the job's
+   `Authorization` header in the console).
+3. Confirm a dispatch returns `204` and a run appears, then **delete the previous token** so no
+   unexpiring token is left behind.
+
+If a token is ever created without an expiry, it still works — expiration cannot be added later,
+only replaced — and it should then be rotated at least yearly.
 
 A read-only Actions permission fails the dispatch with
 `403 Resource not accessible by personal access token`; the response header
