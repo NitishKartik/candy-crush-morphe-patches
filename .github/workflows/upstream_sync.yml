@@ -29,10 +29,6 @@ jobs:
     name: Sync and verify
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env:
-      PLAN: ${{ runner.temp }}/plan.json
-      TARGETS: ${{ runner.temp }}/targets.json
-      VERIFY_OUT: ${{ runner.temp }}/app-updates
     outputs:
       action: ${{ steps.plan.outputs.action }}
       changed: ${{ steps.plan.outputs.changed }}
@@ -68,6 +64,8 @@ jobs:
 
       - name: Plan the sync
         id: plan
+        env:
+          PLAN: ${{ runner.temp }}/plan.json
         run: |
           python3 tools/upstream_sync.py check --json > "$PLAN"
           python3 - "$PLAN" >> "$GITHUB_OUTPUT" <<'PY'
@@ -141,6 +139,9 @@ jobs:
         env:
           FLARESOLVERR_URL: http://localhost:8191
           GITHUB_TOKEN: ${{ github.token }}
+          PLAN: ${{ runner.temp }}/plan.json
+          TARGETS: ${{ runner.temp }}/targets.json
+          VERIFY_OUT: ${{ runner.temp }}/app-updates
         run: |
           python3 - "$PLAN" "$TARGETS" <<'PY'
           import json, sys
@@ -198,6 +199,9 @@ jobs:
 
       - name: Summary
         if: always()
+        env:
+          PLAN: ${{ runner.temp }}/plan.json
+          VERIFY_OUT: ${{ runner.temp }}/app-updates
         run: |
           {
             echo "### Upstream sync"
