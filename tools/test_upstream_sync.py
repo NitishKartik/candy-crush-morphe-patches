@@ -2,6 +2,7 @@
 """python3 tools/test_upstream_sync.py"""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -262,6 +263,115 @@ class StateTests(unittest.TestCase):
     def test_state_after_attempt_increments(self):
         state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 1}
         self.assertEqual(us.state_after_attempt(state)["attempts"], 2)
+
+
+def make_cli_repo(tmp: str) -> Path:
+    repo = Path(tmp)
+    us.git(repo, "init", "-q")
+    us.git(repo, "config", "user.email", "t@example.com")
+    us.git(repo, "config", "user.name", "T")
+    (repo / "app").mkdir()
+    (repo / "app" / "safe.kt").write_text("base\n")
+    compat = repo / us.COMPAT_PATH
+    compat.parent.mkdir(parents=True)
+    compat.write_text(COMPAT, encoding="utf-8")
+    us.git(repo, "add", ".")
+    us.git(repo, "commit", "-qm", "base")
+    us.git(repo, "tag", "v1.0.0")
+
+    (repo / "app" / "safe.kt").write_text("upstream\n")
+    compat.write_text(COMPAT.replace("1.341.2.1", "1.342.0.1"), encoding="utf-8")
+    us.git(repo, "add", ".")
+    us.git(repo, "commit", "-qm", "upstream")
+    us.git(repo, "tag", "v1.1.0")
+
+    us.git(repo, "reset", "--hard", "-q", "v1.0.0")
+    (repo / ".github").mkdir()
+    (repo / ".github" / "upstream-sync.json").write_text(
+        json.dumps({"base_tag": "v1.0.0", "pending_version": None,
+                    "target_tag": None, "attempts": 0}),
+        encoding="utf-8",
+    )
+    (repo / "patches-bundle.json").write_text(
+        json.dumps({"version": "1.0.0-candy-crush.1"}), encoding="utf-8"
+    )
+    (repo / "gradle.properties").write_text("version = 1.0.0-candy-crush.1\n",
+                                            encoding="utf-8")
+    us.git(repo, "add", ".")
+    us.git(repo, "commit", "-qm", "fork state")
+    return repo
+
+
+CLI_CONFIG = {
+    "games": {"com.king.candycrushsaga": "Candy Crush Saga"},
+    "allowlist": ["app"],
+    "shared_guard": {"prefixes": [], "exceptions": []},
+    "fork_owned_baseline": [],
+    "build_files": [],
+    "custom_options": {},
+}
+
+
+class CliTests(unittest.TestCase):
+    def test_run_check_reports_sync_with_candidate_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            state = us.load_json(repo / us.STATE_PATH)
+            result = us.run_check(repo, CLI_CONFIG, state, "1.0.0-candy-crush.1")
+            self.assertEqual(result["action"], "sync")
+            self.assertEqual(result["version"], "1.1.0-candy-crush.1")
+            self.assertEqual(result["changed_paths"], ["app/safe.kt"])
+            self.assertEqual(
+                result["new_versions"], {"com.king.candycrushsaga": ["1.342.0.1"]}
+            )
+
+    def test_run_check_is_nothing_when_base_equals_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            state = us.load_json(repo / us.STATE_PATH)
+            state["base_tag"] = "v1.1.0"
+            result = us.run_check(repo, CLI_CONFIG, state, "1.1.0-candy-crush.1")
+            self.assertEqual(result["action"], "nothing")
+
+    def test_run_apply_updates_tree_compat_and_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            state = us.load_json(repo / us.STATE_PATH)
+            us.run_apply(repo, CLI_CONFIG, state, "v1.1.0", "1.1.0-candy-crush.1")
+            self.assertEqual((repo / "app" / "safe.kt").read_text(), "upstream\n")
+            compat = (repo / us.COMPAT_PATH).read_text()
+            self.assertIn('AppTarget(version = "1.342.0.1"', compat)
+            new_state = us.load_json(repo / us.STATE_PATH)
+            self.assertEqual(new_state["pending_version"], "1.1.0-candy-crush.1")
+            self.assertEqual(new_state["base_tag"], "v1.0.0")
+            self.assertTrue((repo / us.NOTES_PATH).is_file())
+            self.assertIn("version = 1.1.0-candy-crush.1",
+                          (repo / "gradle.properties").read_text())
+
+    def test_run_finalize_advances_base_and_clears_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            (repo / us.STATE_PATH).write_text(json.dumps({
+                "base_tag": "v1.0.0", "pending_version": "1.1.0-candy-crush.1",
+                "target_tag": "v1.1.0", "attempts": 0,
+            }), encoding="utf-8")
+            us.run_finalize(repo)
+            state = us.load_json(repo / us.STATE_PATH)
+            self.assertEqual(state["base_tag"], "v1.1.0")
+            self.assertIsNone(state["pending_version"])
+
+    def test_main_check_prints_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            config = Path(tmp) / "config.json"
+            config.write_text(json.dumps(CLI_CONFIG), encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, str(Path("tools/upstream_sync.py")),
+                 "--repo", str(repo), "--config", str(config), "check", "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(done.stdout)["action"], "sync")
 
 
 if __name__ == "__main__":

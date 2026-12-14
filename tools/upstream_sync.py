@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 CONFIG_PATH = Path(__file__).resolve().parent / "upstream_sync.json"
@@ -278,17 +279,224 @@ def write_notes(
     Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
+def repo_tags(repo: Path) -> list[str]:
+    return git(repo, "tag", "--list").splitlines()
+
+
+def published_version(repo: Path) -> str:
+    path = Path(repo) / "patches-bundle.json"
+    if not path.is_file():
+        return ""
+    return load_json(path).get("version", "")
+
+
+def read_text(path: Path) -> str:
+    return Path(path).read_text(encoding="utf-8")
+
+
+def write_json(path: Path, data: dict) -> None:
+    Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
+    packages = list(config["games"])
+    tags = repo_tags(repo)
+    target = latest_stable_tag(tags)
+    base = state.get("base_tag")
+    result = {
+        "action": "nothing",
+        "version": None,
+        "target_tag": target,
+        "base_tag": base,
+        "changed_paths": [],
+        "new_versions": {},
+        "reasons": [],
+        "published_version": published,
+        "reason": "",
+    }
+    if not target or target == base:
+        result["reason"] = "base is up to date"
+        return result
+
+    candy_changed = changed_paths(repo, base, target, config["allowlist"])
+    all_changed = changed_paths(repo, base, target, None)
+    local_targets = parse_targets(read_text(Path(repo) / COMPAT_PATH))
+    upstream_targets = parse_targets(git(repo, "show", f"{target}:{COMPAT_PATH}"))
+    new_versions = newer_targets(upstream_targets, local_targets, packages)
+    fork_owned = fork_owned_paths(repo, base, config["allowlist"])
+    decision = plan(state, published, target, new_versions, candy_changed)
+
+    result.update(
+        {
+            "action": decision["action"],
+            "version": decision.get("version"),
+            "changed_paths": candy_changed,
+            "new_versions": new_versions,
+            "reason": decision["reason"],
+        }
+    )
+    if decision["action"] == "sync":
+        reasons = guard_changes(
+            candy_changed, fork_owned, config, all_changed=all_changed
+        )
+        if reasons:
+            result["action"] = "blocked"
+            result["reasons"] = reasons
+            result["reason"] = "; ".join(reasons)
+        else:
+            base_version = target[1:] if target.startswith("v") else target
+            result["version"] = next_version(base_version, tags)
+    return result
+
+
+def apply_patch(repo: Path, base: str, target: str, paths: list[str]) -> None:
+    """Apply upstream's diff for the given paths with a 3-way merge."""
+    diff = git(repo, "diff", base, target, "--", *paths)
+    if not diff.strip():
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".patch", delete=False) as handle:
+        handle.write(diff + "\n")
+        patch_file = handle.name
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(repo), "apply", "--3way", "--whitespace=nowarn", patch_file],
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode != 0:
+            raise SystemExit(
+                "upstream sync conflict while applying Candy changes:\n"
+                + (done.stderr.strip() or done.stdout.strip())
+            )
+    finally:
+        Path(patch_file).unlink(missing_ok=True)
+
+
+def set_gradle_version(repo: Path, version: str) -> None:
+    path = Path(repo) / "gradle.properties"
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"(?m)^version\s*=.*$", f"version = {version}", text, count=1)
+    path.write_text(text, encoding="utf-8")
+
+
+def run_apply(
+    repo: Path, config: dict, state: dict, target: str, version: str
+) -> dict:
+    base = state["base_tag"]
+    packages = list(config["games"])
+    assert_baseline(repo, config.get("fork_owned_baseline", []))
+
+    candy_changed = changed_paths(repo, base, target, config["allowlist"])
+    all_changed = changed_paths(repo, base, target, None)
+    fork_owned = fork_owned_paths(repo, base, config["allowlist"])
+    reasons = guard_changes(candy_changed, fork_owned, config, all_changed=all_changed)
+    if reasons:
+        raise SystemExit("upstream sync blocked:\n  " + "\n  ".join(reasons))
+
+    apply_paths = [
+        path
+        for path in candy_changed
+        if path != COMPAT_PATH and path not in set(fork_owned)
+    ]
+    apply_paths += [
+        path for path in config.get("build_files", []) if path in set(all_changed)
+    ]
+    if apply_paths:
+        apply_patch(repo, base, target, apply_paths)
+
+    compat_path = Path(repo) / COMPAT_PATH
+    local = read_text(compat_path)
+    upstream = git(repo, "show", f"{target}:{COMPAT_PATH}")
+    compat_path.write_text(
+        replace_compat_blocks(local, upstream, packages), encoding="utf-8"
+    )
+
+    problems = audit_options(repo, config)
+    if problems:
+        raise SystemExit(
+            "custom patch options changed and need a human:\n  " + "\n  ".join(problems)
+        )
+
+    set_gradle_version(repo, version)
+    local_targets = parse_targets(read_text(compat_path))
+    upstream_targets = parse_targets(upstream)
+    new_versions = newer_targets(upstream_targets, local_targets, packages)
+
+    write_notes(
+        Path(repo) / NOTES_PATH,
+        version=version,
+        target_tag=target,
+        changed=sorted(apply_paths),
+        new_versions=new_versions,
+    )
+    write_json(Path(repo) / STATE_PATH, state_after_sync(state, target, version))
+    return {
+        "action": "applied",
+        "version": version,
+        "target_tag": target,
+        "changed_paths": sorted(apply_paths),
+        "new_versions": new_versions,
+    }
+
+
+def run_finalize(repo: Path) -> dict:
+    state_file = Path(repo) / STATE_PATH
+    state = load_json(state_file)
+    if not state.get("pending_version"):
+        return {"action": "nothing", "reason": "no pending release"}
+    state = state_after_success(state)
+    write_json(state_file, state)
+    notes = Path(repo) / NOTES_PATH
+    notes.unlink(missing_ok=True)
+    return {"action": "finalized", "base_tag": state.get("base_tag")}
+
+
+def run_retry_info(repo: Path) -> dict:
+    state = load_json(Path(repo) / STATE_PATH)
+    notes = Path(repo) / NOTES_PATH
+    return {
+        "action": "retry",
+        "version": state.get("pending_version"),
+        "target_tag": state.get("target_tag"),
+        "attempts": state.get("attempts", 0),
+        "notes": read_text(notes) if notes.is_file() else "",
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default=".")
+    parser.add_argument("--config", default=str(CONFIG_PATH))
     sub = parser.add_subparsers(dest="command", required=True)
+
     check = sub.add_parser("check")
-    check.add_argument("--repo", default=".")
     check.add_argument("--json", action="store_true")
+
+    apply_cmd = sub.add_parser("apply")
+    apply_cmd.add_argument("--target", required=True)
+    apply_cmd.add_argument("--version", required=True)
+
+    sub.add_parser("finalize")
+    sub.add_parser("retry-info")
+
     args = parser.parse_args(argv)
+    repo = Path(args.repo)
+    config = load_json(Path(args.config))
+    state = load_json(repo / STATE_PATH)
+
     if args.command == "check":
-        print("not implemented yet")
+        result = run_check(repo, config, state, published_version(repo))
+    elif args.command == "apply":
+        result = run_apply(repo, config, state, args.target, args.version)
+    elif args.command == "finalize":
+        result = run_finalize(repo)
+    else:
+        result = run_retry_info(repo)
+
+    print(json.dumps(result, indent=2))
+    if result["action"] == "blocked":
         return 1
-    return 2
+    return 0
 
 
 if __name__ == "__main__":
