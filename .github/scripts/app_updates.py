@@ -546,17 +546,24 @@ def verify_targets(targets, apps, ctx):
             chosen = chosen or attempt
         chosen = dict(chosen or {"error": "no source supplied the exact version"})
         chosen.pop("path", None)
+        patch = chosen.get("patch_check") or {}
         error = None
         if not ok:
-            patch = chosen.get("patch_check") or {}
             error = (
                 chosen.get("error")
                 or patch.get("error")
                 or (", ".join(patch.get("failed") or []) + " failed" if patch.get("failed") else None)
                 or "the exact build could not be verified"
             )
-        results.append({"package": package, "version": version, "ok": ok,
-                        "error": error, "attempt": chosen})
+        results.append({
+            "package": package,
+            "version": version,
+            "ok": ok,
+            "found_apk": "package" in chosen,
+            "patch_attempted": bool(patch),
+            "error": error,
+            "attempt": chosen,
+        })
     return results
 
 

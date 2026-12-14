@@ -1,0 +1,253 @@
+name: Upstream sync
+
+# Triggered from outside GitHub by cron-job.org every 7 days (see docs/AUTOMATION.md).
+# It mirrors Candy Crush changes from hxreborn/morphe-patches, verifies them, and
+# publishes a fork release. Nothing reaches main unless every gate passes.
+#
+# Manual run: Actions -> Upstream sync -> Run workflow (enable dry_run to build
+# without pushing or releasing).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and build, but do not push or publish a release
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      changed: ${{ steps.plan.outputs.changed }}
+      version: ${{ steps.plan.outputs.version }}
+      target_tag: ${{ steps.plan.outputs.target_tag }}
+    services:
+      flaresolverr:
+        image: ghcr.io/flaresolverr/flaresolverr:latest
+        ports:
+          - 8191:8191
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Fetch upstream and fork tags
+        run: |
+          git fetch --tags --force https://github.com/hxreborn/morphe-patches
+          git fetch --tags --force origin
+
+      - name: Plan the sync
+        id: plan
+        run: |
+          python3 tools/upstream_sync.py check --json > plan.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          plan = json.load(open("plan.json"))
+          action = plan["action"]
+          changed = action in ("sync", "retry")
+          print(f"action={action}")
+          print(f"changed={'true' if changed else 'false'}")
+          print(f"version={plan.get('version') or ''}")
+          print(f"target_tag={plan.get('target_tag') or ''}")
+          PY
+          cat plan.json
+
+      - name: Stop on a needed manual merge
+        if: steps.plan.outputs.action == 'blocked'
+        run: |
+          echo "::error::Upstream changed files this fork owns; a human must merge."
+          cat plan.json
+          exit 1
+
+      - name: Nothing to do
+        if: steps.plan.outputs.action == 'nothing'
+        run: echo "No Candy Crush changes upstream since the last sync."
+
+      - name: Apply the Candy Crush diff
+        if: steps.plan.outputs.action == 'sync'
+        run: |
+          python3 tools/upstream_sync.py apply \
+            --target "${{ steps.plan.outputs.target_tag }}" \
+            --version "${{ steps.plan.outputs.version }}"
+
+      - name: Run unit tests
+        if: steps.plan.outputs.action == 'sync'
+        run: |
+          python3 tools/test_upstream_sync.py
+          python3 .github/scripts/test_app_updates.py
+
+      - name: Build the bundle
+        if: steps.plan.outputs.action == 'sync'
+        run: |
+          ./gradlew :patches:test :testExtensions :checkExtensions \
+            :patches:generatePatchesList :patches:buildAndroid \
+            -Pversion="${{ steps.plan.outputs.version }}" --no-daemon
+
+      - name: Verify the bundle
+        if: steps.plan.outputs.action == 'sync'
+        run: |
+          version="${{ steps.plan.outputs.version }}"
+          bundle="patches/build/libs/patches-$version.mpp"
+          test -f "$bundle"
+          test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
+
+      - name: Install patch-check tools
+        if: steps.plan.outputs.action == 'sync'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install requests google-play-scraper
+          mkdir -p "$HOME/bin" tools ~/.cache/app-updates
+          curl -sSfL https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-linux.tar.gz | tar xz -C "$HOME/bin"
+          curl -sSfL -o "$HOME/bin/apkeep" https://github.com/EFForg/apkeep/releases/download/1.0.0/apkeep-x86_64-unknown-linux-gnu
+          chmod +x "$HOME/bin/apkeep"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          gh release download -R MorpheApp/morphe-cli -p '*-all.jar' -D tools
+
+      - name: Patch-check the exact game builds
+        if: steps.plan.outputs.action == 'sync'
+        env:
+          FLARESOLVERR_URL: http://localhost:8191
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          json.dump(json.load(open("plan.json")).get("targets", {}),
+                    open("targets.json", "w"), indent=2)
+          PY
+          python3 .github/scripts/app_updates.py \
+            --verify-targets targets.json \
+            --out app-updates \
+            --patches-list patches-list.json \
+            --cli tools/*-all.jar \
+            --mpp "patches/build/libs/patches-${{ steps.plan.outputs.version }}.mpp"
+          python3 - <<'PY'
+          import json, sys
+          results = json.load(open("app-updates/verify-targets.json"))
+          new_versions = json.load(open("plan.json")).get("new_versions") or {}
+          fatal, warned = [], []
+          for result in results:
+              if result["ok"]:
+                  continue
+              if result.get("patch_attempted") or new_versions:
+                  fatal.append(result)
+              else:
+                  warned.append(result)
+          for result in warned:
+              print(f"::warning::cannot source {result['package']} {result['version']}: "
+                    f"{result.get('error')}")
+          if fatal:
+              for result in fatal:
+                  print(f"::error::{result['package']} {result['version']}: "
+                        f"{result.get('error')}")
+              sys.exit(1)
+          PY
+
+      - name: Commit and push the sync
+        if: steps.plan.outputs.action == 'sync' && inputs.dry_run == false
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore(sync): ${{ steps.plan.outputs.version }} from ${{ steps.plan.outputs.target_tag }}"
+            git push origin HEAD:main
+          fi
+
+      - name: Record the release attempt
+        if: steps.plan.outputs.changed == 'true' && inputs.dry_run == false
+        run: |
+          python3 tools/upstream_sync.py record-attempt
+          git add .github/upstream-sync.json
+          git commit -m "chore(sync): record release attempt for ${{ steps.plan.outputs.version }}" || true
+          git push origin HEAD:main
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Upstream sync"
+            echo '```json'
+            cat plan.json 2>/dev/null || echo '{"action":"failed"}'
+            echo '```'
+            if [ -f app-updates/verify-targets.md ]; then cat app-updates/verify-targets.md; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the verification report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-sync
+          path: |
+            plan.json
+            app-updates
+            .github/upstream-sync-notes.md
+          if-no-files-found: ignore
+
+  release:
+    name: Publish the release
+    needs: sync
+    if: needs.sync.outputs.changed == 'true' && inputs.dry_run == false
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.sync.outputs.version }}
+      notes: ""
+      dry_run: false
+
+  finalize:
+    name: Finalize the sync state
+    needs: [sync, release]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Advance the base tag
+        run: python3 tools/upstream_sync.py finalize
+
+      - name: Commit the state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A .github/upstream-sync.json .github/upstream-sync-notes.md
+          if git diff --cached --quiet; then
+            echo "State already finalized"
+          else
+            git commit -m "chore(sync): finalize ${{ needs.sync.outputs.version }}"
+            git push origin HEAD:main
+          fi

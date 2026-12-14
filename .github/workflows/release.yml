@@ -121,6 +121,8 @@ jobs:
         run: |
           if [ -n "$NOTES" ]; then
             printf '%s\n' "$NOTES" > release-notes.md
+          elif [ -f .github/upstream-sync-notes.md ]; then
+            cp .github/upstream-sync-notes.md release-notes.md
           else
             cat > release-notes.md <<'EOF'
           [**Add to Morphe**](https://morphe.software/add-source?github=__REPO__&app=com.king.candycrushsaga&name=Candy%20Crush%20Custom)
