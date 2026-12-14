@@ -83,9 +83,17 @@ The live job (created 2026-12-14 through the cron-job.org API):
 | Timeout | 30 s (only the dispatch call; the build runs on GitHub, up to 120 min) |
 | Notifications | cron-job.org e-mail on failure |
 
-To change the schedule, edit job `9076226` in <https://console.cron-job.org/jobs>; the body and
-headers stay as they are. To rotate the PAT, replace only the `Authorization` header value. After
-any change, use the job's test run and check that a new Upstream sync run appears under Actions.
+The whole job is reproducible with one command, which is also the rotation path (it creates the job
+when missing and updates it in place otherwise):
+
+```bash
+CRONJOB_API_KEY=... GH_DISPATCH_TOKEN=... python3 tools/setup_cron.py
+```
+
+`--dry-run` prints the payload with the token redacted; `--weekday/--hour/--minute` move the
+schedule. After rotating the PAT, run it once and use the job's test run to confirm a new Upstream
+sync run appears under Actions. Editing job `9076226` by hand in
+<https://console.cron-job.org/jobs> does the same thing.
 
 The workflow uses the automatic `GITHUB_TOKEN` for git, building and releasing; the PAT is only
 needed to start the run from outside GitHub. It mirrors Candy Crush changes, stops on conflicts,
