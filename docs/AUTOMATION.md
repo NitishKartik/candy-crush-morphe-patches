@@ -66,10 +66,15 @@ Content-Type: application/json
 
 Token requirements:
 
-- fine-grained, scoped to `NitishKartik/candy-crush-morphe-patches` only, with **Actions: write**;
-  a classic PAT with `repo` also works;
+- a **dedicated fine-grained PAT** scoped to `NitishKartik/candy-crush-morphe-patches` only with
+  **Actions: Read and write** (this is what the live job uses; a classic PAT with `repo` also works);
 - an expiry that you rotate in cron-job.org (fine-grained: 90 days; classic: set one);
 - stored only in cron-job.org, never in the repository.
+
+A read-only Actions permission fails the dispatch with
+`403 Resource not accessible by personal access token`; the response header
+`x-accepted-github-permissions: actions=write` names the missing level. Changing the dropdown on an
+existing fine-grained token takes effect immediately and does not change the token value.
 
 The live job (created 2026-12-14 through the cron-job.org API):
 

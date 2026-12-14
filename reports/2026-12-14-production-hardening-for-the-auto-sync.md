@@ -50,6 +50,17 @@ usual ways a small pipeline becomes a liability, especially when the owner is tr
   `cf44820b575428129aa6ac3c117878909fb533a1b86ee7952d9caeebdfe70d2e` was computed from the
   downloaded asset (4,303,482 bytes) and the release notes carry the verification line.
 - `python3 tools/test_pin_old_releases.py` and `python3 tools/test_upstream_sync.py` pass.
+- The timer now authenticates with a **dedicated fine-grained PAT** (`Actions: Read and write`,
+  this repo only) instead of the shared classic token: dispatch with it returned `204`, run
+  `49264252862` finished green (plan step success, release and finalize correctly skipped), and
+  `tools/setup_cron.py` wrote it into job `9076226`. The job reads back enabled, Sunday 03:20 IST,
+  e-mail on failure, `dry_run: false`; the local copy was overwritten and deleted, and no
+  `github_pat_` value exists in the repository.
+- A read-only Actions permission was rejected with `403` and
+  `x-accepted-github-permissions: actions=write` before the fix; `docs/AUTOMATION.md` records the
+  symptom.
+- The fine-grained token was created 2026-12-14 with a 90-day expiry, so rotate it by about
+  2027-03-14 (confirm the date on the token's settings page) with `tools/setup_cron.py`.
 
 ## Follow-ups
 
