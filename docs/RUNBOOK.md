@@ -93,5 +93,7 @@ The timer only dispatches; a failure e-mail means the dispatch returned non-2xx.
 - `gh run list --workflow=upstream_sync.yml --limit 10` has no red runs.
 - `.github/upstream-sync.json` is `base_tag`-only (no pending).
 - <https://console.cron-job.org/jobs> shows job 9076226 enabled with a `204` history.
-- The fine-grained PAT expires in more than 14 days (if you use one).
+- The cron token is the dedicated fine-grained `candy-sync-cron` one and its rotation date is not
+  overdue. The live token has **no expiry**, so this is a calendar item: rotate yearly (or now, with
+  a 90-day replacement), then delete the old token after `tools/setup_cron.py` succeeds.
 - Every release has a `.mpp` and a `.mpp.sha256` asset and an Add to Morphe button.

@@ -68,8 +68,18 @@ Token requirements:
 
 - a **dedicated fine-grained PAT** scoped to `NitishKartik/candy-crush-morphe-patches` only with
   **Actions: Read and write** (this is what the live job uses; a classic PAT with `repo` also works);
-- an expiry that you rotate in cron-job.org (fine-grained: 90 days; classic: set one);
+- an expiry when you can (fine-grained: 30-90 days), otherwise a rotation date;
 - stored only in cron-job.org, never in the repository.
+
+**Rotation.** The live token was created without an expiry. GitHub permits non-expiring personal
+tokens (organization policies may cap them), and expiration cannot be added after creation — the
+token has to be regenerated. Its blast radius is deliberately small: one public repository with
+Actions access only, so a leak allows starting or cancelling CI runs, not reading private code,
+pushing, or publishing. Treat it as a long-lived secret anyway: rotate at least yearly with
+`tools/setup_cron.py`, revoke it immediately if it is ever unused or exposed, and prefer a
+30-90 day expiry on the replacement. A token with the permission pre-filled can be generated at
+<https://github.com/settings/personal-access-tokens/new?name=candy-sync-cron-90d&expires_in=90&actions=write>
+(choose **Only select repositories**; the old token must be deleted after the rotation).
 
 A read-only Actions permission fails the dispatch with
 `403 Resource not accessible by personal access token`; the response header
