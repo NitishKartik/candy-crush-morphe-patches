@@ -43,8 +43,8 @@ git fetch upstream --tags
 ## Automatic sync
 
 `.github/workflows/upstream_sync.yml` runs the checklist above automatically for Candy Crush
-changes. It is dispatch-only; `cron-job.org` calls it every 7 days (see
-[AUTOMATION.md](AUTOMATION.md)).
+changes. cron-job.org calls it every 7 days, with a GitHub-scheduled fallback on Wednesday 03:00 IST
+(see [AUTOMATION.md](AUTOMATION.md)).
 
 What it does:
 

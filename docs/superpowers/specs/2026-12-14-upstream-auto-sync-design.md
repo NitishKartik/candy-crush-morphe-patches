@@ -271,14 +271,15 @@ by the tests in `tools/test_upstream_sync.py`.
 passed on `main`. The live run published `v1.104.0-candy-crush.1`, updated `patches-bundle.json`,
 and advanced `base_tag` to `v1.104.0`; the next `check` answers "nothing". The cron-job.org timer
 (job `9076226`, Sunday 03:20 IST) exists and its dispatch was proven with the real token. The
-remaining gap is APK sourcing for the exact-target check: without a Google Play login, apkeep falls
-back to mirrors that often lack the declared builds, so the check warns instead of patching. See
+remaining gap is APK sourcing for the exact-target check: no source serves the declared builds a few
+days after release and the Play path uses Aurora's anonymous token, so the check warns instead of
+patching. See
 `reports/2026-12-14-upstream-sync-dry-run-and-cron-setup.md`.
 
 ## Open follow-ups
 
-- Add a Google Play `email` + AAS token so `apkeep` can fetch the declared builds and the
-  exact-target check actually patches them.
+- A source for exact game builds would turn the advisory exact-target check into a real gate; today
+  no mirror keeps builds that fresh and the Play path is anonymous.
 - Replace the shared classic `repo` PAT used by the cron job with a dedicated fine-grained PAT
   (`Actions: write`, 90-day expiry) when one exists; only the `Authorization` header changes.
 

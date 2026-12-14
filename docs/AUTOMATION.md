@@ -45,8 +45,15 @@ and `docs/`.
 
 ## Automated upstream sync
 
-`.github/workflows/upstream_sync.yml` is dispatch-only. An external cron calls it every 7 days.
-This lets the phone or a machine without the Android SDK keep the fork in step with upstream.
+`.github/workflows/upstream_sync.yml` has two independent triggers:
+
+- `workflow_dispatch`, called by cron-job.org every 7 days (primary);
+- a GitHub `schedule` on Wednesday 03:00 IST (`cron: "30 21 * * 2"`), the fallback when the
+  external timer fails. With nothing to do it stops after the plan step in about a minute.
+
+Both start the same state machine, so the fallback can never double-publish: the second one finds
+`base_tag` already advanced and answers "nothing". This lets the phone or a machine without the
+Android SDK keep the fork in step with upstream. Failures are handled in [RUNBOOK.md](RUNBOOK.md).
 
 ```http
 POST https://api.github.com/repos/NitishKartik/candy-crush-morphe-patches/actions/workflows/upstream_sync.yml/dispatches

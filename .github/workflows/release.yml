@@ -98,6 +98,13 @@ jobs:
           test -f "$bundle"
           test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
 
+      - name: Write the checksum
+        run: |
+          version="${{ inputs.version }}"
+          cd patches/build/libs
+          sha256sum "patches-$version.mpp" > "patches-$version.mpp.sha256"
+          cat "patches-$version.mpp.sha256"
+
       - name: Regenerate metadata
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -163,12 +170,14 @@ jobs:
         run: |
           version="${{ inputs.version }}"
           asset="patches/build/libs/patches-$version.mpp"
+          checksum="$asset.sha256"
+          printf '\nVerify the download: `sha256sum -c patches-%s.mpp.sha256`\n' "$version" >> release-notes.md
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "Release v$version already exists, replacing its asset and notes"
-            gh release upload "v$version" "$asset" --clobber
+            gh release upload "v$version" "$asset" "$checksum" --clobber
             gh release edit "v$version" --notes-file release-notes.md --target main
           else
-            gh release create "v$version" "$asset" --target main \
+            gh release create "v$version" "$asset" "$checksum" --target main \
               --title "Candy Crush patches $version" --notes-file release-notes.md
           fi
 
@@ -178,6 +187,7 @@ jobs:
           name: release-bundle
           path: |
             patches/build/libs/patches-*.mpp
+            patches/build/libs/patches-*.mpp.sha256
             patches-list.json
             patches-bundle.json
             release-notes.md

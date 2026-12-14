@@ -37,11 +37,12 @@ Bundles are published as `.mpp` files and consumed by Morphe Manager from
 
 ## Upstream sync
 
-`.github/workflows/upstream_sync.yml` (started by cron-job.org every 7 days) mirrors Candy Crush
-changes from upstream and releases automatically. It refuses to merge fork-owned files or the
-shared helpers Candy imports, and it never publishes when tests, the build or the exact-target patch
-check fail. Read [docs/UPSTREAM.md](docs/UPSTREAM.md) before changing the custom option patches or
-the extension files, because those are guarded.
+`.github/workflows/upstream_sync.yml` (started by cron-job.org every 7 days, with a GitHub-scheduled
+fallback on Wednesday 03:00 IST) mirrors Candy Crush changes from upstream and releases
+automatically. It refuses to merge fork-owned files or the shared helpers Candy imports, and it
+never publishes when tests, the build or the exact-target patch check fail. Read
+[docs/UPSTREAM.md](docs/UPSTREAM.md) before changing the custom option patches or the extension
+files, because those are guarded, and [docs/RUNBOOK.md](docs/RUNBOOK.md) when a run fails.
 
 ## Layout
 
@@ -77,6 +78,7 @@ python3 tools/release.py <version> --notes-file notes.md
 
 # Pin an old release so its Add to Morphe button keeps working
 python3 tools/new_legacy.py <version>
+python3 tools/pin_old_releases.py
 
 # Start a work report after finishing a task
 python3 tools/new_report.py "<short title>" --author "<name or AI model>"

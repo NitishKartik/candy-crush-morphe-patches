@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+  schedule:
+    # Fallback for the external cron. cron-job.org is the primary trigger (Sunday
+    # 03:20 IST); this Wednesday 03:00 IST run only matters when that one fails.
+    # A run with nothing to do stops after the plan step and costs about a minute.
+    - cron: "30 21 * * 2"
 
 permissions:
   contents: write
@@ -179,7 +184,7 @@ jobs:
           PY
 
       - name: Commit and push the sync
-        if: steps.plan.outputs.action == 'sync' && inputs.dry_run == false
+        if: steps.plan.outputs.action == 'sync' && inputs.dry_run != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -192,7 +197,7 @@ jobs:
           fi
 
       - name: Record the release attempt
-        if: steps.plan.outputs.changed == 'true' && inputs.dry_run == false
+        if: steps.plan.outputs.changed == 'true' && inputs.dry_run != true
         run: |
           python3 tools/upstream_sync.py record-attempt
           git add .github/upstream-sync.json
@@ -227,7 +232,7 @@ jobs:
   release:
     name: Publish the release
     needs: sync
-    if: needs.sync.outputs.changed == 'true' && inputs.dry_run == false
+    if: needs.sync.outputs.changed == 'true' && inputs.dry_run != true
     uses: ./.github/workflows/release.yml
     with:
       version: ${{ needs.sync.outputs.version }}

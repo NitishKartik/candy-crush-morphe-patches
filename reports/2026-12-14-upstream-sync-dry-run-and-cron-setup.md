@@ -74,10 +74,10 @@ still had to be created by hand. Both are now closed.
 
 ## Follow-ups
 
-- The exact-target check has never patched a real APK on CI: apkeep has no Google Play login, so
-  every lookup falls back to Aptoide/APKPure/APKMirror and misses versions that are days old. Adding
-  a Play `email` + AAS token would let apkeep fetch the declared builds; until then the check can
-  only warn.
+- The exact-target check has never patched a real APK on CI: the three declared builds were not
+  served by any source the resolver consults, and Play downloads here go through Aurora's anonymous
+  token, so there is no user credential to add. The check therefore warns instead of failing; the
+  on-device tests in `reports/` remain the real build verification.
 - The cron job authenticates with a classic `repo` PAT shared with the Telegram jobs. Replace it with
   a dedicated fine-grained PAT (`Actions: write` on this repo, 90-day expiry) when one exists; only
   the `Authorization` header changes.

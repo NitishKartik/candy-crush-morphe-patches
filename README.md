@@ -4,6 +4,10 @@
 
 Patches for **Candy Crush Saga**, **Candy Crush Soda Saga** and **Blossom Blast Saga**, with patch-time options to choose your own booster quantity, unlimited-lives duration and extra moves.
 
+[![Upstream sync](https://github.com/NitishKartik/candy-crush-morphe-patches/actions/workflows/upstream_sync.yml/badge.svg)](https://github.com/NitishKartik/candy-crush-morphe-patches/actions/workflows/upstream_sync.yml)
+[![Latest release](https://img.shields.io/github/v/release/NitishKartik/candy-crush-morphe-patches?label=release)](https://github.com/NitishKartik/candy-crush-morphe-patches/releases)
+[![License](https://img.shields.io/github/license/NitishKartik/candy-crush-morphe-patches)](https://github.com/NitishKartik/candy-crush-morphe-patches/blob/main/LICENSE)
+
 <a href="https://morphe.software/add-source?github=NitishKartik/candy-crush-morphe-patches&amp;app=com.king.candycrushsaga&amp;name=Candy%20Crush%20Custom" title="Add this source to Morphe">
   <img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20this%20source-00A8FF?style=for-the-badge" height="32"/>
 </a>
@@ -26,6 +30,9 @@ Open the option for **Add boosters**, **Unlimited lives**, or **Add extra moves*
 | Add extra moves | Extra moves per level | 5 |
 
 Use the original ARM64 split APKs for Candy Crush Saga **1.340.0.1** or **1.341.2.1** in Standard install mode.
+
+Every release also ships `patches-<version>.mpp.sha256`; check a download with
+`sha256sum -c patches-<version>.mpp.sha256` before installing it.
 
 This fork is based on [hxreborn's patches](https://github.com/hxreborn/morphe-patches).
 
