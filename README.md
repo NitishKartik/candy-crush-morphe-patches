@@ -35,7 +35,7 @@ Upstream Candy Crush changes are mirrored and released automatically every week;
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.101.0-candy-crush.1](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.101.0-candy-crush.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.104.0-candy-crush.1](https://github.com/NitishKartik/candy-crush-morphe-patches/releases/tag/v1.104.0-candy-crush.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 ### Hot apps
 

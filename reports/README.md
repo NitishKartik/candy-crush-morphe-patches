@@ -61,6 +61,7 @@ python3 tools/auto_report.py --version <version> --notes-file notes.md --dry-run
 
 | Date | Report | Scope |
 |---|---|---|
+| 2026-12-14 | [Release 1.104.0-candy-crush.1](2026-12-14-release-1-104-0-candy-crush-1.md) | Automatic release report |
 | 2026-12-14 | [Review fixes for the upstream auto-sync bot](2026-12-14-review-fixes-for-the-upstream-auto-sync-bot.md) | CI / automation |
 | 2026-12-14 | [Automated upstream Candy Crush sync bot](2026-12-14-automated-upstream-candy-crush-sync-bot.md) | CI / automation |
 | 2026-12-14 | [Fix App updates failure emails](2026-12-14-fix-app-updates-failure-emails.md) | CI workflow |
