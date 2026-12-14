@@ -13,8 +13,18 @@ on:
         type: string
   push:
     branches: [main]
+    # Docs never change the bundle. Skipping them also avoids the failure mail
+    # when a network hiccup hits a run that could not have produced anything.
+    paths-ignore:
+      - 'docs/**'
+      - 'reports/**'
+      - '**/*.md'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'reports/**'
+      - '**/*.md'
 
 permissions:
   contents: read
@@ -36,6 +46,22 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Robolectric runtime jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
+      - name: Check CI wiring
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 tools/test_ci_workflows.py
+
       - name: Resolve bundle version
         id: version
         run: |
@@ -50,9 +76,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :patches:test :testExtensions :checkExtensions \
+          .github/scripts/run_gradle_tests.sh :patches:test :testExtensions :checkExtensions \
             :patches:generatePatchesList :patches:buildAndroid \
-            -Pversion="${{ steps.version.outputs.version }}" --no-daemon
+            -Pversion="${{ steps.version.outputs.version }}"
 
       - name: Verify the bundle
         run: |

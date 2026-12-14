@@ -65,6 +65,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Robolectric runtime jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -87,9 +98,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :patches:test :testExtensions :checkExtensions \
+          .github/scripts/run_gradle_tests.sh :patches:test :testExtensions :checkExtensions \
             :patches:generatePatchesList :patches:buildAndroid \
-            -Pversion="${{ inputs.version }}" --no-daemon
+            -Pversion="${{ inputs.version }}"
 
       - name: Verify the bundle
         run: |

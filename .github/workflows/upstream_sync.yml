@@ -57,6 +57,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Robolectric runtime jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
@@ -106,9 +117,10 @@ jobs:
       - name: Run unit tests
         if: steps.plan.outputs.changed == 'true'
         run: |
-          python3 -m pip install --quiet requests google-play-scraper
+          python3 -m pip install --quiet requests google-play-scraper pyyaml
           python3 tools/test_upstream_sync.py
           python3 tools/test_pin_old_releases.py
+          python3 tools/test_ci_workflows.py
           python3 .github/scripts/test_app_updates.py
 
       - name: Build the bundle
@@ -116,9 +128,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :patches:test :testExtensions :checkExtensions \
+          .github/scripts/run_gradle_tests.sh :patches:test :testExtensions :checkExtensions \
             :patches:generatePatchesList :patches:buildAndroid \
-            -Pversion="${{ steps.plan.outputs.version }}" --no-daemon
+            -Pversion="${{ steps.plan.outputs.version }}"
 
       - name: Verify the bundle
         if: steps.plan.outputs.changed == 'true'
