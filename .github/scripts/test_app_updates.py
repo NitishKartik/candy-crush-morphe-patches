@@ -306,3 +306,37 @@ finally:
     app_updates.query_sources = _original_query
 
 print("exact-target verification passes")
+
+
+# --- run_verify_targets: a failed check is data, not an exit code ------
+import argparse
+import tempfile
+
+with tempfile.TemporaryDirectory() as _tmp:
+    _tmp = Path(_tmp)
+    _targets = _tmp / "targets.json"
+    _targets.write_text('{"com.king.candycrushsaga": "1.342.2.4"}')
+    _args = argparse.Namespace(
+        verify_targets=str(_targets), out=str(_tmp / "out"),
+        cli="cli.jar", mpp="bundle.mpp", workdir=str(_tmp / "work"),
+    )
+    _make_ctx = app_updates.make_ctx
+    _verify_targets = app_updates.verify_targets
+    try:
+        app_updates.make_ctx = lambda args, apps: {"workdir": args.workdir}
+        Path(_args.workdir).mkdir()
+        app_updates.verify_targets = lambda targets, apps, ctx: [
+            {"package": "com.king.candycrushsaga", "version": "1.342.2.4",
+             "ok": False, "error": "patch failed"},
+        ]
+        _code = app_updates.run_verify_targets(_args, {})
+    finally:
+        app_updates.make_ctx = _make_ctx
+        app_updates.verify_targets = _verify_targets
+    # The workflow decides whether a failure is fatal; the tool must not
+    # abort the step before its classifier can run.
+    assert _code == 0, _code
+    assert (_tmp / "out" / "verify-targets.json").is_file()
+    assert (_tmp / "out" / "verify-targets.md").is_file()
+
+print("exact-target report never aborts the step")

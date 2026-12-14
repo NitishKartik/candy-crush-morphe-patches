@@ -50,7 +50,9 @@ concurrency:
 jobs:
   release:
     name: Build and publish
-    if: github.ref_name == 'main'
+    # `workflow_call` has no branch of its own: the caller's ref would let a
+    # dispatch from a branch skip the only job and still report success.
+    if: github.event_name == 'workflow_call' || github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

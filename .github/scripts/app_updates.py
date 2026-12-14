@@ -787,7 +787,9 @@ def run_verify_targets(args, apps):
     (out / "verify-targets.md").write_text(render_verify(results))
     failures = sum(1 for result in results if not result["ok"])
     print(f"{len(results)} targets, {failures} failed", file=sys.stderr)
-    return 1 if failures else 0
+    # Failures are data, not an exit code: the caller decides whether an
+    # un-sourceable build is a warning or a fatal gate for this sync.
+    return 0
 
 
 def main():

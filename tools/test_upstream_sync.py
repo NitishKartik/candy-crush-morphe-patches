@@ -129,6 +129,22 @@ class GuardTests(unittest.TestCase):
             repo, base, _ = make_repo(tmp)
             self.assertEqual(us.fork_owned_paths(repo, base, ["app"]), ["app/custom.kt"])
 
+    def test_fork_owned_paths_always_include_the_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, base, _ = make_repo(tmp)
+            owned = us.fork_owned_paths(
+                repo, base, ["app"], baseline=["app/unchanged.kt"]
+            )
+            self.assertIn("app/custom.kt", owned)
+            self.assertIn("app/unchanged.kt", owned)
+
+    def test_fork_owned_paths_never_include_the_compat_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, base, _ = make_repo(tmp)
+            self.assertEqual(
+                us.fork_owned_paths(repo, base, [us.COMPAT_PATH]), []
+            )
+
     def test_shared_change_produces_a_stop_reason(self):
         config = {
             "allowlist": ["app", "shared"],
@@ -259,9 +275,26 @@ class StateTests(unittest.TestCase):
         self.assertEqual(us.plan(state, "1.101.0-candy-crush.1", "v1.105.0", {}, [])["action"], "blocked")
 
     def test_manual_newer_release_clears_pending(self):
-        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1", "attempts": 1}
-        result = us.plan(state, "1.104.0-candy-crush.2", "v1.104.0", {}, [])
-        self.assertEqual(result["action"], "nothing")
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1",
+                 "target_tag": "v1.104.0", "attempts": 1}
+        cleared, stale = us.state_without_stale_pending(state, "1.104.0-candy-crush.2")
+        self.assertTrue(stale)
+        self.assertIsNone(cleared["pending_version"])
+        self.assertEqual(cleared["base_tag"], "v1.104.0")
+
+    def test_manual_newer_release_does_not_wedge_the_next_sync(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1",
+                 "target_tag": "v1.104.0", "attempts": 1}
+        result = us.plan(state, "1.104.0-candy-crush.2", "v1.105.0",
+                         {"com.king.candycrushsaga": ["1.343.0.1"]}, [])
+        self.assertEqual(result["action"], "sync")
+
+    def test_state_without_stale_pending_keeps_an_unpublished_pending(self):
+        state = {"base_tag": "v1.101.0", "pending_version": "1.104.0-candy-crush.1",
+                 "target_tag": "v1.104.0", "attempts": 1}
+        kept, stale = us.state_without_stale_pending(state, "1.101.0-candy-crush.1")
+        self.assertFalse(stale)
+        self.assertEqual(kept["pending_version"], "1.104.0-candy-crush.1")
 
     def test_state_after_sync_records_pending(self):
         state = {"base_tag": "v1.101.0", "pending_version": None, "target_tag": None, "attempts": 0}
@@ -361,7 +394,7 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_cli_repo(tmp)
             state = us.load_json(repo / us.STATE_PATH)
-            us.run_apply(repo, CLI_CONFIG, state, "v1.1.0", "1.1.0-candy-crush.1")
+            result = us.run_apply(repo, CLI_CONFIG, state, "v1.1.0", "1.1.0-candy-crush.1")
             self.assertEqual((repo / "app" / "safe.kt").read_text(), "upstream\n")
             compat = (repo / us.COMPAT_PATH).read_text()
             self.assertIn('AppTarget(version = "1.342.0.1"', compat)
@@ -371,6 +404,61 @@ class CliTests(unittest.TestCase):
             self.assertTrue((repo / us.NOTES_PATH).is_file())
             self.assertIn("version = 1.1.0-candy-crush.1",
                           (repo / "gradle.properties").read_text())
+            # The apply result and notes must report the versions this sync added.
+            self.assertEqual(
+                result["new_versions"], {"com.king.candycrushsaga": ["1.342.0.1"]}
+            )
+            self.assertIn(us.COMPAT_PATH, result["changed_paths"])
+            self.assertIn(us.COMPAT_PATH, (repo / us.NOTES_PATH).read_text())
+
+    def test_run_apply_does_not_mark_the_compat_table_as_fork_owned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            state = us.load_json(repo / us.STATE_PATH)
+            us.run_apply(repo, CLI_CONFIG, state, "v1.1.0", "1.1.0-candy-crush.1")
+            # The fork keeps the other apps' entries at base, so the file always
+            # differs from upstream; it must never block the next sync.
+            self.assertNotIn(
+                us.COMPAT_PATH,
+                us.fork_owned_paths(repo, "v1.0.0", [us.COMPAT_PATH], baseline=[]),
+            )
+
+    def test_apply_patch_handles_binary_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            us.git(repo, "init", "-q")
+            us.git(repo, "config", "user.email", "t@example.com")
+            us.git(repo, "config", "user.name", "T")
+            blob = repo / "blob.bin"
+            blob.write_bytes(b"\x00\x01\x02base")
+            us.git(repo, "add", ".")
+            us.git(repo, "commit", "-qm", "base")
+            us.git(repo, "tag", "v1.0.0")
+            blob.write_bytes(b"\x00\x01\x02upstream")
+            us.git(repo, "add", ".")
+            us.git(repo, "commit", "-qm", "upstream")
+            us.git(repo, "tag", "v1.1.0")
+            us.git(repo, "reset", "--hard", "-q", "v1.0.0")
+            us.apply_patch(repo, "v1.0.0", "v1.1.0", ["blob.bin"])
+            self.assertEqual(blob.read_bytes(), b"\x00\x01\x02upstream")
+
+    def test_run_check_clears_a_published_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            us.git(repo, "tag", "v1.1.0-candy-crush.2")
+            (repo / us.STATE_PATH).write_text(json.dumps({
+                "base_tag": "v1.0.0", "pending_version": "1.1.0-candy-crush.1",
+                "target_tag": "v1.1.0", "attempts": 1,
+            }), encoding="utf-8")
+            (repo / "patches-bundle.json").write_text(
+                json.dumps({"version": "1.1.0-candy-crush.2"}), encoding="utf-8"
+            )
+            state = us.load_json(repo / us.STATE_PATH)
+            result = us.run_check(repo, CLI_CONFIG, state, "1.1.0-candy-crush.2")
+            self.assertEqual(result["action"], "nothing")
+            new_state = us.load_json(repo / us.STATE_PATH)
+            self.assertIsNone(new_state["pending_version"])
+            self.assertEqual(new_state["base_tag"], "v1.1.0")
 
     def test_run_apply_includes_a_build_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -387,10 +475,27 @@ class CliTests(unittest.TestCase):
                 "base_tag": "v1.0.0", "pending_version": "1.1.0-candy-crush.1",
                 "target_tag": "v1.1.0", "attempts": 0,
             }), encoding="utf-8")
+            (repo / "patches-bundle.json").write_text(
+                json.dumps({"version": "1.1.0-candy-crush.1"}), encoding="utf-8"
+            )
             us.run_finalize(repo)
             state = us.load_json(repo / us.STATE_PATH)
             self.assertEqual(state["base_tag"], "v1.1.0")
             self.assertIsNone(state["pending_version"])
+
+    def test_run_finalize_refuses_when_no_release_was_published(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            (repo / us.STATE_PATH).write_text(json.dumps({
+                "base_tag": "v1.0.0", "pending_version": "1.1.0-candy-crush.1",
+                "target_tag": "v1.1.0", "attempts": 0,
+            }), encoding="utf-8")
+            with self.assertRaises(SystemExit) as ctx:
+                us.run_finalize(repo)
+            self.assertIn("not published", str(ctx.exception))
+            state = us.load_json(repo / us.STATE_PATH)
+            self.assertEqual(state["pending_version"], "1.1.0-candy-crush.1")
+            self.assertEqual(state["base_tag"], "v1.0.0")
 
     def test_record_attempt_caps_at_three(self):
         with tempfile.TemporaryDirectory() as tmp:

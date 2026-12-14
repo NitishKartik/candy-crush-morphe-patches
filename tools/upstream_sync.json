@@ -47,7 +47,10 @@
     "extensions/candycrushsaga/src/main/java/app/hxreborn/extension/candycrushsaga/modifiers/GameModifiers.java",
     "extensions/candycrushsaga/src/modifiers.cpp",
     "patches/src/main/resources/candycrushsaga/libccsmodifiers.so",
-    "patches/src/main/resources/candycrushsodasaga/libccsmodifiers.so"
+    "patches/src/main/resources/candycrushsodasaga/libccsmodifiers.so",
+    "patches/src/main/resources/candycrushsaga/libccsboosters.so",
+    "patches/src/main/resources/candycrushsodasaga/libccsboosters.so",
+    "patches/src/main/resources/blossomblast/libblossomblast.so"
   ],
   "custom_options": {
     "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/boosters/AddBoostersPatch.kt": ["val quantity by intOption(", "default = 1000"],

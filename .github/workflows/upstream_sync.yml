@@ -29,6 +29,10 @@ jobs:
     name: Sync and verify
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      PLAN: ${{ runner.temp }}/plan.json
+      TARGETS: ${{ runner.temp }}/targets.json
+      VERIFY_OUT: ${{ runner.temp }}/app-updates
     outputs:
       action: ${{ steps.plan.outputs.action }}
       changed: ${{ steps.plan.outputs.changed }}
@@ -65,10 +69,10 @@ jobs:
       - name: Plan the sync
         id: plan
         run: |
-          python3 tools/upstream_sync.py check --json > plan.json
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          plan = json.load(open("plan.json"))
+          python3 tools/upstream_sync.py check --json > "$PLAN"
+          python3 - "$PLAN" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          plan = json.load(open(sys.argv[1]))
           action = plan["action"]
           changed = action in ("sync", "retry")
           print(f"action={action}")
@@ -76,18 +80,18 @@ jobs:
           print(f"version={plan.get('version') or ''}")
           print(f"target_tag={plan.get('target_tag') or ''}")
           PY
-          cat plan.json
+          cat "$PLAN"
 
       - name: Stop on a needed manual merge
         if: steps.plan.outputs.action == 'blocked'
         run: |
           echo "::error::Upstream changed files this fork owns; a human must merge."
-          cat plan.json
+          cat "$PLAN"
           exit 1
 
       - name: Nothing to do
         if: steps.plan.outputs.action == 'nothing'
-        run: echo "No Candy Crush changes upstream since the last sync."
+        run: echo "No Candy Crush changes to sync since the last run."
 
       - name: Apply the Candy Crush diff
         if: steps.plan.outputs.action == 'sync'
@@ -97,20 +101,22 @@ jobs:
             --version "${{ steps.plan.outputs.version }}"
 
       - name: Run unit tests
-        if: steps.plan.outputs.action == 'sync'
+        if: steps.plan.outputs.changed == 'true'
         run: |
           python3 tools/test_upstream_sync.py
           python3 .github/scripts/test_app_updates.py
 
       - name: Build the bundle
-        if: steps.plan.outputs.action == 'sync'
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew :patches:test :testExtensions :checkExtensions \
             :patches:generatePatchesList :patches:buildAndroid \
             -Pversion="${{ steps.plan.outputs.version }}" --no-daemon
 
       - name: Verify the bundle
-        if: steps.plan.outputs.action == 'sync'
+        if: steps.plan.outputs.changed == 'true'
         run: |
           version="${{ steps.plan.outputs.version }}"
           bundle="patches/build/libs/patches-$version.mpp"
@@ -118,7 +124,7 @@ jobs:
           test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
 
       - name: Install patch-check tools
-        if: steps.plan.outputs.action == 'sync'
+        if: steps.plan.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -131,26 +137,26 @@ jobs:
           gh release download -R MorpheApp/morphe-cli -p '*-all.jar' -D tools
 
       - name: Patch-check the exact game builds
-        if: steps.plan.outputs.action == 'sync'
+        if: steps.plan.outputs.changed == 'true'
         env:
           FLARESOLVERR_URL: http://localhost:8191
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import json
-          json.dump(json.load(open("plan.json")).get("targets", {}),
-                    open("targets.json", "w"), indent=2)
+          python3 - "$PLAN" "$TARGETS" <<'PY'
+          import json, sys
+          json.dump(json.load(open(sys.argv[1])).get("targets", {}),
+                    open(sys.argv[2], "w"), indent=2)
           PY
           python3 .github/scripts/app_updates.py \
-            --verify-targets targets.json \
-            --out app-updates \
+            --verify-targets "$TARGETS" \
+            --out "$VERIFY_OUT" \
             --patches-list patches-list.json \
             --cli tools/*-all.jar \
             --mpp "patches/build/libs/patches-${{ steps.plan.outputs.version }}.mpp"
-          python3 - <<'PY'
-          import json, sys
-          results = json.load(open("app-updates/verify-targets.json"))
-          new_versions = json.load(open("plan.json")).get("new_versions") or {}
+          python3 - "$PLAN" "$VERIFY_OUT" <<'PY'
+          import json, os, sys
+          results = json.load(open(os.path.join(sys.argv[2], "verify-targets.json")))
+          new_versions = json.load(open(sys.argv[1])).get("new_versions") or {}
           fatal, warned = [], []
           for result in results:
               if result["ok"]:
@@ -196,9 +202,9 @@ jobs:
           {
             echo "### Upstream sync"
             echo '```json'
-            cat plan.json 2>/dev/null || echo '{"action":"failed"}'
+            cat "$PLAN" 2>/dev/null || echo '{"action":"failed"}'
             echo '```'
-            if [ -f app-updates/verify-targets.md ]; then cat app-updates/verify-targets.md; fi
+            if [ -f "$VERIFY_OUT/verify-targets.md" ]; then cat "$VERIFY_OUT/verify-targets.md"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the verification report
@@ -207,8 +213,8 @@ jobs:
         with:
           name: upstream-sync
           path: |
-            plan.json
-            app-updates
+            ${{ runner.temp }}/plan.json
+            ${{ runner.temp }}/app-updates
             .github/upstream-sync-notes.md
           if-no-files-found: ignore
 
@@ -225,7 +231,7 @@ jobs:
   finalize:
     name: Finalize the sync state
     needs: [sync, release]
-    if: always() && needs.release.result == 'success'
+    if: always() && needs.sync.outputs.changed == 'true' && needs.release.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

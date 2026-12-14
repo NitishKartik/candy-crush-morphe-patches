@@ -95,10 +95,20 @@ def changed_paths(
     return [line for line in out.splitlines() if line]
 
 
-def fork_owned_paths(repo: Path, base: str, allowlist: list[str]) -> list[str]:
+def fork_owned_paths(
+    repo: Path, base: str, allowlist: list[str], baseline: list[str] | None = None
+) -> list[str]:
     # A fork-owned file is one where the fork's HEAD differs from the upstream
-    # base it claims to mirror; those must never be merged from upstream.
-    return changed_paths(repo, base, "HEAD", allowlist)
+    # base it claims to mirror, plus every file the fork is known to own. Those
+    # must never be merged from upstream.
+    #
+    # AppCompatibilities.kt is deliberately excluded: the fork keeps the other
+    # apps' entries frozen at base, so the file always differs from upstream
+    # after a sync. Only its three Candy blocks are maintained here.
+    derived = changed_paths(repo, base, "HEAD", allowlist)
+    owned = set(baseline or []) | set(derived)
+    owned.discard(COMPAT_PATH)
+    return sorted(owned)
 
 
 def guard_changes(
@@ -208,6 +218,19 @@ def release_key(version: str) -> tuple[tuple[int, ...], int]:
     return (version_key(match.group(1)), int(match.group(2)))
 
 
+def state_without_stale_pending(state: dict, published_version: str) -> tuple[dict, bool]:
+    """Treat a pending release that is already published as complete.
+
+    A manual release with a newer suffix (or a finalize that never ran) can
+    leave a pending version behind. Keeping it would make every later sync a
+    no-op, so the release is cleared and the base advances before planning.
+    """
+    pending = state.get("pending_version")
+    if pending and release_key(published_version) >= release_key(pending):
+        return state_after_success(state), True
+    return state, False
+
+
 def plan(
     state: dict,
     published_version: str,
@@ -215,11 +238,9 @@ def plan(
     new_versions: dict[str, list[str]],
     changed_paths: list[str],
 ) -> dict:
+    state, _ = state_without_stale_pending(state, published_version)
     pending = state.get("pending_version")
     if pending:
-        if release_key(published_version) >= release_key(pending):
-            return {"action": "nothing", "version": None,
-                    "reason": f"{pending} is already published"}
         if int(state.get("attempts", 0)) >= 3:
             return {"action": "blocked", "version": pending,
                     "reason": f"{pending} failed 3 releases; manual release required"}
@@ -306,6 +327,11 @@ def write_json(path: Path, data: dict) -> None:
 
 
 def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
+    state, stale = state_without_stale_pending(state, published)
+    if stale:
+        # Persist the clear even when the run then reports "nothing", so a
+        # published pending release can never wedge future syncs.
+        write_json(Path(repo) / STATE_PATH, state)
     packages = list(config["games"])
     tags = repo_tags(repo)
     target = latest_stable_tag(tags)
@@ -322,6 +348,8 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
         "published_version": published,
         "reason": "",
     }
+    if stale:
+        result["stale_pending_cleared"] = True
     if not target or target == base:
         result["reason"] = "base is up to date"
         return result
@@ -336,7 +364,9 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
         for package in packages
         if upstream_targets.get(package)
     }
-    fork_owned = fork_owned_paths(repo, base, config["allowlist"])
+    fork_owned = fork_owned_paths(
+        repo, base, config["allowlist"], config.get("fork_owned_baseline", [])
+    )
     decision = plan(state, published, target, new_versions, candy_changed)
 
     result.update(
@@ -365,11 +395,20 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
 
 def apply_patch(repo: Path, base: str, target: str, paths: list[str]) -> None:
     """Apply upstream's diff for the given paths with a 3-way merge."""
-    diff = git(repo, "diff", base, target, "--", *paths)
+    # Keep the raw output: git's binary patch format needs its trailing blank
+    # line, which str.strip() in git() would remove.
+    done = subprocess.run(
+        ["git", "-C", str(repo), "diff", "--binary", base, target, "--", *paths],
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode != 0:
+        raise SystemExit(done.stderr.strip() or "git diff failed")
+    diff = done.stdout
     if not diff.strip():
         return
     with tempfile.NamedTemporaryFile("w", suffix=".patch", delete=False) as handle:
-        handle.write(diff + "\n")
+        handle.write(diff)
         patch_file = handle.name
     try:
         done = subprocess.run(
@@ -402,7 +441,9 @@ def run_apply(
 
     candy_changed = changed_paths(repo, base, target, config["allowlist"])
     all_changed = changed_paths(repo, base, target, None)
-    fork_owned = fork_owned_paths(repo, base, config["allowlist"])
+    fork_owned = fork_owned_paths(
+        repo, base, config["allowlist"], config.get("fork_owned_baseline", [])
+    )
     reasons = guard_changes(candy_changed, fork_owned, config, all_changed=all_changed)
     if reasons:
         raise SystemExit("upstream sync blocked:\n  " + "\n  ".join(reasons))
@@ -424,9 +465,16 @@ def run_apply(
     compat_path = Path(repo) / COMPAT_PATH
     local = read_text(compat_path)
     upstream = git(repo, "show", f"{target}:{COMPAT_PATH}")
-    compat_path.write_text(
-        replace_compat_blocks(local, upstream, packages), encoding="utf-8"
+    # Compare against the pre-sync targets: after the replacement the local
+    # file already matches upstream, which would hide the new game builds.
+    new_versions = newer_targets(
+        parse_targets(upstream), parse_targets(local), packages
     )
+    replaced = replace_compat_blocks(local, upstream, packages)
+    changed = sorted(apply_paths)
+    if replaced != local:
+        compat_path.write_text(replaced, encoding="utf-8")
+        changed.append(COMPAT_PATH)
 
     problems = audit_options(repo, config)
     if problems:
@@ -435,15 +483,12 @@ def run_apply(
         )
 
     set_gradle_version(repo, version)
-    local_targets = parse_targets(read_text(compat_path))
-    upstream_targets = parse_targets(upstream)
-    new_versions = newer_targets(upstream_targets, local_targets, packages)
 
     write_notes(
         Path(repo) / NOTES_PATH,
         version=version,
         target_tag=target,
-        changed=sorted(apply_paths),
+        changed=changed,
         new_versions=new_versions,
     )
     write_json(Path(repo) / STATE_PATH, state_after_sync(state, target, version))
@@ -451,7 +496,7 @@ def run_apply(
         "action": "applied",
         "version": version,
         "target_tag": target,
-        "changed_paths": sorted(apply_paths),
+        "changed_paths": changed,
         "new_versions": new_versions,
     }
 
@@ -459,8 +504,15 @@ def run_apply(
 def run_finalize(repo: Path) -> dict:
     state_file = Path(repo) / STATE_PATH
     state = load_json(state_file)
-    if not state.get("pending_version"):
+    pending = state.get("pending_version")
+    if not pending:
         return {"action": "nothing", "reason": "no pending release"}
+    published = published_version(repo)
+    if release_key(published) < release_key(pending):
+        raise SystemExit(
+            f"release {pending} is not published yet "
+            f"(patches-bundle.json is {published or 'missing'}); refusing to advance base_tag"
+        )
     state = state_after_success(state)
     write_json(state_file, state)
     notes = Path(repo) / NOTES_PATH
