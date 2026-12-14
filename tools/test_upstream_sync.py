@@ -324,6 +324,9 @@ class CliTests(unittest.TestCase):
             self.assertEqual(
                 result["new_versions"], {"com.king.candycrushsaga": ["1.342.0.1"]}
             )
+            self.assertEqual(
+                result["targets"], {"com.king.candycrushsaga": "1.342.0.1"}
+            )
 
     def test_run_check_is_nothing_when_base_equals_target(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -359,6 +362,18 @@ class CliTests(unittest.TestCase):
             state = us.load_json(repo / us.STATE_PATH)
             self.assertEqual(state["base_tag"], "v1.1.0")
             self.assertIsNone(state["pending_version"])
+
+    def test_record_attempt_caps_at_three(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_cli_repo(tmp)
+            (repo / us.STATE_PATH).write_text(json.dumps({
+                "base_tag": "v1.0.0", "pending_version": "1.1.0-candy-crush.1",
+                "target_tag": "v1.1.0", "attempts": 2,
+            }), encoding="utf-8")
+            us.run_record_attempt(repo)
+            self.assertEqual(us.load_json(repo / us.STATE_PATH)["attempts"], 3)
+            us.run_record_attempt(repo)
+            self.assertEqual(us.load_json(repo / us.STATE_PATH)["attempts"], 3)
 
     def test_main_check_prints_json(self):
         with tempfile.TemporaryDirectory() as tmp:

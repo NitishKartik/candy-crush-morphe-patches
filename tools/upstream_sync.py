@@ -310,6 +310,7 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
         "base_tag": base,
         "changed_paths": [],
         "new_versions": {},
+        "targets": {},
         "reasons": [],
         "published_version": published,
         "reason": "",
@@ -323,6 +324,11 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
     local_targets = parse_targets(read_text(Path(repo) / COMPAT_PATH))
     upstream_targets = parse_targets(git(repo, "show", f"{target}:{COMPAT_PATH}"))
     new_versions = newer_targets(upstream_targets, local_targets, packages)
+    newest_targets = {
+        package: max(upstream_targets[package], key=version_key)
+        for package in packages
+        if upstream_targets.get(package)
+    }
     fork_owned = fork_owned_paths(repo, base, config["allowlist"])
     decision = plan(state, published, target, new_versions, candy_changed)
 
@@ -332,6 +338,7 @@ def run_check(repo: Path, config: dict, state: dict, published: str) -> dict:
             "version": decision.get("version"),
             "changed_paths": candy_changed,
             "new_versions": new_versions,
+            "targets": newest_targets,
             "reason": decision["reason"],
         }
     )
@@ -463,6 +470,13 @@ def run_retry_info(repo: Path) -> dict:
     }
 
 
+def run_record_attempt(repo: Path) -> dict:
+    state_file = Path(repo) / STATE_PATH
+    state = state_after_attempt(load_json(state_file))
+    write_json(state_file, state)
+    return {"action": "attempt", "attempts": state["attempts"]}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
@@ -478,6 +492,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("finalize")
     sub.add_parser("retry-info")
+    sub.add_parser("record-attempt")
 
     args = parser.parse_args(argv)
     repo = Path(args.repo)
@@ -490,12 +505,12 @@ def main(argv: list[str] | None = None) -> int:
         result = run_apply(repo, config, state, args.target, args.version)
     elif args.command == "finalize":
         result = run_finalize(repo)
+    elif args.command == "record-attempt":
+        result = run_record_attempt(repo)
     else:
         result = run_retry_info(repo)
 
     print(json.dumps(result, indent=2))
-    if result["action"] == "blocked":
-        return 1
     return 0
 
 
