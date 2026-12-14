@@ -265,3 +265,44 @@ with tempfile.TemporaryDirectory() as folder:
     assert app_updates.play_min_sdk(21, base_apk_with_dex(folder, "035")) == 21
     assert app_updates.play_min_sdk(None, base_apk_with_dex(folder, "039")) is None
 print("play min SDK passes")
+
+# --- verify_targets: exact-version patch check -------------------------
+def _candy_app():
+    return {"package": "com.king.candycrushsaga", "name": "Candy Crush Saga",
+            "form_factor": "phone", "shared_package": False,
+            "apk_file_type": "APKS_REQUIRED", "signatures": ["aa"],
+            "targets": [], "patches": [], "current": None,
+            "current_version_codes": []}
+
+
+_original_verify = app_updates.verify
+_original_query = app_updates.query_sources
+try:
+    app_updates.query_sources = lambda app, ctx: {}
+    app_updates.verify = lambda app, version, sources, ctx: [
+        {"package_ok": True, "version_ok": True, "cert_ok": True,
+         "patch_check": {"exit": 0, "failed": []}},
+    ]
+    passed = app_updates.verify_targets(
+        {"com.king.candycrushsaga": "1.342.2.4"},
+        {("com.king.candycrushsaga", "phone"): _candy_app()}, {})
+    assert passed[0]["ok"], passed
+
+    app_updates.verify = lambda app, version, sources, ctx: [
+        {"package_ok": True, "version_ok": True, "cert_ok": True,
+         "patch_check": {"exit": 1, "failed": ["AddBoostersPatch"]}},
+    ]
+    failed = app_updates.verify_targets(
+        {"com.king.candycrushsaga": "1.342.2.4"},
+        {("com.king.candycrushsaga", "phone"): _candy_app()}, {})
+    assert not failed[0]["ok"], failed
+    assert "AddBoostersPatch" in (failed[0]["error"] or ""), failed
+
+    unknown = app_updates.verify_targets({"com.unknown": "1.0"}, {}, {})
+    assert not unknown[0]["ok"]
+    assert "patches-list.json" in unknown[0]["error"]
+finally:
+    app_updates.verify = _original_verify
+    app_updates.query_sources = _original_query
+
+print("exact-target verification passes")

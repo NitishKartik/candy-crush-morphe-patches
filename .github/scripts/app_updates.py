@@ -515,6 +515,61 @@ def verify(app, version, sources, ctx):
     return attempts
 
 
+def verify_targets(targets, apps, ctx):
+    """Patch-check the exact game builds declared by upstream, not the store's newest."""
+    by_package = {}
+    for app in apps.values():
+        by_package.setdefault(app["package"], app)
+    results = []
+    for package, version in sorted(targets.items()):
+        app = by_package.get(package)
+        if not app:
+            results.append({"package": package, "version": version, "ok": False,
+                            "error": "package is not in patches-list.json"})
+            continue
+        sources = query_sources(app, ctx)
+        attempts = verify(app, version, sources, ctx)
+        chosen, ok = None, False
+        for attempt in attempts:
+            patch = attempt.get("patch_check") or {}
+            passed = (
+                attempt.get("package_ok") is True
+                and attempt.get("version_ok") is True
+                and attempt.get("cert_ok") is not False
+                and patch.get("exit") == 0
+                and not patch.get("failed")
+                and not patch.get("error")
+            )
+            if passed:
+                chosen, ok = attempt, True
+                break
+            chosen = chosen or attempt
+        chosen = dict(chosen or {"error": "no source supplied the exact version"})
+        chosen.pop("path", None)
+        error = None
+        if not ok:
+            patch = chosen.get("patch_check") or {}
+            error = (
+                chosen.get("error")
+                or patch.get("error")
+                or (", ".join(patch.get("failed") or []) + " failed" if patch.get("failed") else None)
+                or "the exact build could not be verified"
+            )
+        results.append({"package": package, "version": version, "ok": ok,
+                        "error": error, "attempt": chosen})
+    return results
+
+
+def render_verify(results):
+    lines = ["# Exact-target patch verification", ""]
+    for result in results:
+        mark = "PASS" if result["ok"] else "FAIL"
+        detail = f" — {result['error']}" if result.get("error") else ""
+        lines.append(f"- **{mark}** `{result['package']}` {result['version']}{detail}")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def version_code(value):
     try:
         return int(value)
@@ -699,6 +754,35 @@ def sync_issues(apps, results, bundle_version):
                "--body-file", "-", input=issue_body({**app, **record}, record))
 
 
+def make_ctx(args, apps):
+    tracker = checkout_tracker(args.tracker_dir)
+    ctx = {"tracker": tracker, "cli": args.cli, "mpp": args.mpp,
+           "apkeep": shutil.which("apkeep"), "lock": threading.Lock(), "play": {},
+           "workdir": Path(tempfile.mkdtemp(prefix="app-updates-", dir=args.workdir))}
+    checked = sorted({app["package"] for app in apps.values() if should_check_sources(app)})
+    ctx["urls"] = discover_urls(checked, Path(args.url_cache), load_discovery(tracker))
+    return ctx
+
+
+def run_verify_targets(args, apps):
+    if not (args.cli and args.mpp):
+        print("--verify-targets requires --cli and --mpp", file=sys.stderr)
+        return 2
+    targets = json.loads(Path(args.verify_targets).read_text())
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ctx = make_ctx(args, apps)
+    try:
+        results = verify_targets(targets, apps, ctx)
+    finally:
+        shutil.rmtree(ctx["workdir"], ignore_errors=True)
+    (out / "verify-targets.json").write_text(json.dumps(results, indent=2) + "\n")
+    (out / "verify-targets.md").write_text(render_verify(results))
+    failures = sum(1 for result in results if not result["ok"])
+    print(f"{len(results)} targets, {failures} failed", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--patches-list", default="patches-list.json")
@@ -711,6 +795,8 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--issues", action="store_true",
                         help="sync app update issues")
+    parser.add_argument("--verify-targets", metavar="JSON",
+                        help="patch-check exact {package: version} targets")
     parser.add_argument("--workdir", default=str(Path.home() / ".cache" / "app-updates"))
     args = parser.parse_args()
 
@@ -718,14 +804,11 @@ def main():
     if args.only:
         wanted = set(args.only.split(","))
         apps = {k: v for k, v in apps.items() if v["package"] in wanted}
+    if args.verify_targets:
+        return run_verify_targets(args, apps)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    tracker = checkout_tracker(args.tracker_dir)
-    ctx = {"tracker": tracker, "cli": args.cli, "mpp": args.mpp,
-           "apkeep": shutil.which("apkeep"), "lock": threading.Lock(), "play": {},
-           "workdir": Path(tempfile.mkdtemp(prefix="app-updates-", dir=args.workdir))}
-    checked = sorted({app["package"] for app in apps.values() if should_check_sources(app)})
-    ctx["urls"] = discover_urls(checked, Path(args.url_cache), load_discovery(tracker))
+    ctx = make_ctx(args, apps)
 
     def check(app):
         if not should_check_sources(app):
