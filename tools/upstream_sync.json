@@ -1,0 +1,35 @@
+{
+  "upstream_repo": "https://github.com/hxreborn/morphe-patches",
+  "games": {
+    "com.king.candycrushsaga": "Candy Crush Saga",
+    "com.king.candycrushsodasaga": "Candy Crush Soda Saga",
+    "com.king.blossomblast": "Blossom Blast Saga"
+  },
+  "allowlist": [
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga",
+    "patches/src/main/kotlin/app/morphe/patches/blossomblast",
+    "patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt",
+    "patches/src/main/kotlin/app/morphe/patches/shared/misc/extension/CandycrushsagaExtensionPatches.kt",
+    "patches/src/main/kotlin/app/morphe/patches/shared/misc/extension/BlossomblastExtensionPatches.kt",
+    "extensions/candycrushsaga",
+    "extensions/blossomblast",
+    "patches/src/main/resources/candycrushsaga",
+    "patches/src/main/resources/candycrushsodasaga",
+    "patches/src/main/resources/blossomblast"
+  ],
+  "fork_owned_baseline": [
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/boosters/AddBoostersPatch.kt",
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/lives/UnlimitedLivesPatch.kt",
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/moves/AddExtraMovesPatch.kt",
+    "extensions/candycrushsaga/src/main/java/app/hxreborn/extension/candycrushsaga/boosters/Boosters.java",
+    "extensions/candycrushsaga/src/main/java/app/hxreborn/extension/candycrushsaga/modifiers/GameModifiers.java",
+    "extensions/candycrushsaga/src/modifiers.cpp",
+    "patches/src/main/resources/candycrushsaga/libccsmodifiers.so",
+    "patches/src/main/resources/candycrushsodasaga/libccsmodifiers.so"
+  ],
+  "custom_options": {
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/boosters/AddBoostersPatch.kt": ["val quantity by intOption(", "default = 1000"],
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/lives/UnlimitedLivesPatch.kt": ["val hours by intOption(", "default = 24"],
+    "patches/src/main/kotlin/app/morphe/patches/candycrushsaga/misc/moves/AddExtraMovesPatch.kt": ["val moves by intOption(", "default = 5"]
+  }
+}

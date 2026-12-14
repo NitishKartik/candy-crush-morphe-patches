@@ -148,3 +148,6 @@ __pycache__/
 *.pyc
 
 morphe-signing.key
+
+# Superpowers plan workspace
+.superpowers/
