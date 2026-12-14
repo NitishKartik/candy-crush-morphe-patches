@@ -177,9 +177,16 @@ def replace_compat_blocks(local: str, upstream: str, packages: list[str]) -> str
         if package not in upstream_blocks:
             raise SystemExit(f"upstream compat is missing block {package}")
     lines = local.splitlines(keepends=True)
+    replacements = []
     for package in packages:
         block = local_blocks[package]
-        lines[block["start"] : block["end"] + 1] = [upstream_blocks[package]]
+        replacements.append(
+            (block["start"], block["end"], upstream_blocks[package])
+        )
+    # Replace bottom-up so earlier line indices stay valid when a block's
+    # replacement changes the number of lines.
+    for start, end, replacement in sorted(replacements, reverse=True):
+        lines[start : end + 1] = [replacement]
     return "".join(lines)
 
 

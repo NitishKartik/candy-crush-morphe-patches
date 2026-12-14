@@ -178,6 +178,24 @@ class CompatTests(unittest.TestCase):
         self.assertIn('packageName = "com.acalendar"', result)
         self.assertIn('AppTarget(version = "1.0"', result)
 
+    def test_replace_compat_handles_different_line_counts(self):
+        upstream = COMPAT.replace(
+            '        packageName = "com.king.candycrushsaga",',
+            '        packageName = "com.king.candycrushsaga",\n        appIconColor = 0x123456,',
+        ).replace("1.341.2.1", "1.342.2.4")
+        result = us.replace_compat_blocks(
+            COMPAT, upstream,
+            ["com.king.candycrushsaga", "com.king.candycrushsodasaga", "com.acalendar"],
+        )
+        self.assertEqual(result.count("val SAGA"), 1)
+        self.assertEqual(result.count("val SODA"), 1)
+        self.assertEqual(result.count("val ACALENDAR"), 1)
+        self.assertIn("appIconColor = 0x123456", result)
+        parsed = us.parse_targets(result)
+        self.assertEqual(parsed["com.king.candycrushsaga"], ["1.340.0.1", "1.342.2.4"])
+        self.assertEqual(parsed["com.king.candycrushsodasaga"], ["1.331.3"])
+        self.assertEqual(parsed["com.acalendar"], ["1.0"])
+
     def test_replace_compat_stops_when_a_block_is_missing(self):
         with self.assertRaises(SystemExit):
             us.replace_compat_blocks(COMPAT, COMPAT, ["com.example.missing"])
