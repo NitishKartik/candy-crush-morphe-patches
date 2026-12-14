@@ -1,6 +1,6 @@
 {
-  "base_tag": "v1.101.0",
-  "pending_version": "1.104.0-candy-crush.1",
-  "target_tag": "v1.104.0",
-  "attempts": 1
+  "base_tag": "v1.104.0",
+  "pending_version": null,
+  "target_tag": null,
+  "attempts": 0
 }
