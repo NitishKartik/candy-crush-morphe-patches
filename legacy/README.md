@@ -17,6 +17,23 @@ to this JSON file, and the file's `download_url` points at that release's `.mpp`
 
 ## Add a new one
 
+The upstream sync pins the release it supersedes automatically: after a successful release its
+`finalize` job runs
+
+```bash
+python3 tools/pin_old_releases.py
+```
+
+which creates every missing `legacy/<tag>/` folder and rewrites that release's notes to the pinned
+link. Run the same command after a manual release, then commit:
+
+```bash
+python3 tools/pin_old_releases.py
+git add legacy && git commit -m "feat: pin legacy bundles for older releases" && git push
+```
+
+To pin by hand instead:
+
 ```bash
 python3 tools/new_legacy.py <version>
 git add legacy && git commit -m "feat: pin legacy bundle <version>" && git push

@@ -103,6 +103,7 @@ jobs:
         run: |
           python3 -m pip install --quiet requests google-play-scraper
           python3 tools/test_upstream_sync.py
+          python3 tools/test_pin_old_releases.py
           python3 .github/scripts/test_app_updates.py
 
       - name: Build the bundle
@@ -260,5 +261,18 @@ jobs:
             echo "State already finalized"
           else
             git commit -m "chore(sync): finalize ${{ needs.sync.outputs.version }}"
+            git push origin HEAD:main
+          fi
+
+      - name: Pin the releases this sync replaced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/pin_old_releases.py
+          git add legacy
+          if git diff --cached --quiet; then
+            echo "Old releases were already pinned"
+          else
+            git commit -m "feat: pin legacy bundles for older releases"
             git push origin HEAD:main
           fi

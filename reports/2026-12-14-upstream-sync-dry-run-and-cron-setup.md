@@ -37,6 +37,10 @@ still had to be created by hand. Both are now closed.
   enabled; next execution 2026-12-20 03:20 IST.
 - The first live sync published `v1.104.0-candy-crush.1` from upstream `v1.104.0`, then advanced
   `base_tag`; no manual step was needed after the dispatch.
+- `tools/pin_old_releases.py` (with `tools/test_pin_old_releases.py`) freezes every superseded
+  release at `legacy/<tag>/patches-bundle.json` and rewrites its notes to the pinned Add to Morphe
+  link, so an old release keeps installing its own build. The sync's `finalize` job runs it after
+  each successful release, and `v1.101.0-candy-crush.1` was pinned with it during this task.
 
 ## Verification
 
